@@ -78,10 +78,20 @@ export function CategoryCsvImportModal({ onClose, onDone }: Props) {
   const errorRows = rows.filter((r) => r.status === 'error');
 
   const handleImport = async () => {
-    setImporting(true); let imported = 0; let failed = 0;
-    for (const row of importableRows) {
-      const { error } = await supabase.from('categories').insert({ name: row.name, icon: row.icon, is_active: row.is_active });
-      if (error) { failed++; } else { imported++; }
+    // P4: batch insert (categories are tiny but consistency + speed)
+    setImporting(true);
+    let imported = 0; let failed = 0;
+    const payloads = importableRows.map((row) => ({ name: row.name, icon: row.icon, is_active: row.is_active }));
+    const { data, error } = await supabase.from('categories').insert(payloads).select('id');
+    if (error || !data) {
+      // Fall back to per-row so partial success still works
+      for (const row of importableRows) {
+        const { error: e } = await supabase.from('categories').insert({ name: row.name, icon: row.icon, is_active: row.is_active });
+        if (e) failed++; else imported++;
+      }
+    } else {
+      imported = data.length;
+      failed = importableRows.length - data.length;
     }
     setResult({ imported, skippedDupes: dupeRows.length, skippedErrors: errorRows.length, failed });
     setImporting(false); setStep('result');
