@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, X, Upload, Download, CheckCircle2, AlertTriangle, AlertCircle, SkipForward } from 'lucide-react';
 import { toast } from 'sonner';
+import { parseCsv } from '@/lib/csvUtils';
 
 type RowStatus = 'ready' | 'warning' | 'error' | 'duplicate';
 interface CatRow {
@@ -10,33 +11,6 @@ interface CatRow {
   status: RowStatus; messages: string[];
 }
 type Step = 'upload' | 'preview' | 'result';
-
-function parseCsvLine(line: string): string[] {
-  const result: string[] = []; let current = ''; let inQuote = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuote) {
-      if (ch === '"' && line[i + 1] === '"') { current += '"'; i++; }
-      else if (ch === '"') { inQuote = false; }
-      else { current += ch; }
-    } else {
-      if (ch === '"') { inQuote = true; }
-      else if (ch === ',') { result.push(current.trim()); current = ''; }
-      else { current += ch; }
-    }
-  }
-  result.push(current.trim()); return result;
-}
-
-function parseCsv(text: string): Record<string, string>[] {
-  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter((l) => l.trim() !== '');
-  if (lines.length < 2) return [];
-  const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase().trim());
-  return lines.slice(1).map((line) => {
-    const vals = parseCsvLine(line); const obj: Record<string, string> = {};
-    headers.forEach((h, i) => { obj[h] = (vals[i] ?? '').trim(); }); return obj;
-  });
-}
 
 function downloadTemplate() {
   const rows = ['Name,Icon,Active', 'Grocery,🛒,Yes'].join('\n');
