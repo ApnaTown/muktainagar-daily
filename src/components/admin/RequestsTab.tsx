@@ -74,8 +74,13 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
     setActionLoading(req.id);
 
     const normPhone = normalizePhone(req.phone);
-    const { data: allShops } = await supabase.from('shops').select('id, name, phone');
-    const dupeShop = (allShops || []).find((s) => s.phone && normalizePhone(s.phone) === normPhone);
+    // B5: check duplicates against both phone AND whatsapp columns
+    const { data: allShops } = await supabase.from('shops').select('id, name, phone, whatsapp');
+    const dupeShop = (allShops || []).find((s) => {
+      const p = s.phone ? normalizePhone(s.phone) : '';
+      const w = s.whatsapp ? normalizePhone(s.whatsapp) : '';
+      return p === normPhone || w === normPhone;
+    });
     if (dupeShop) {
       toast.error(`Phone ${req.phone} is already registered to "${dupeShop.name}". Resolve before approving.`);
       setActionLoading(null);
@@ -91,6 +96,8 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
     const normalizeArea = (s: string) =>
       s.trim().replace(/(^|[\s,])([a-z])/g, (_m, pre, ch) => pre + ch.toUpperCase());
 
+    const hasAnyHours = !!(req.opening_time || req.closing_time);
+
     const { data: inserted, error: insertError } = await supabase
       .from('shops')
       .insert([{
@@ -105,7 +112,9 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
         latitude: req.latitude || null,
         longitude: req.longitude || null,
         is_active: true,
-        is_open: true,
+        // B4: only force is_open=true when no hours captured; otherwise let DB default apply
+        // and isShopOpen() compute live status from times
+        ...(hasAnyHours ? {} : { is_open: true }),
         is_verified: false,
       } as any])
       .select('id')
