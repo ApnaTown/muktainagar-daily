@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TrendingUp, Phone, MessageCircle, Download, Upload } from 'lucide-react';
 import { AnalyticsCsvImportModal } from './AnalyticsCsvImportModal';
+import { downloadCsv } from '@/lib/csvUtils';
 
 type DateRange = '7d' | '30d' | 'all';
 const DATE_RANGE_OPTIONS: { label: string; value: DateRange }[] = [
