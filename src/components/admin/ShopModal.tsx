@@ -65,10 +65,8 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
   const [mapsLinkError, setMapsLinkError] = useState('');
   const [parsedPreview, setParsedPreview] = useState<{ lat: number; lng: number; rawUrl: string } | null>(null);
   const [locating, setLocating]           = useState(false);
-  const [mapsLink, setMapsLink]           = useState('');
 
-  // Crop state
-  const [croppedBlob, setCroppedBlob]   = useState<Blob | null>(null);
+  // Crop preview (cropped blob is uploaded immediately inside handleCropComplete; no state needed)
   const [cropPreview, setCropPreview]   = useState('');
 
   const { data: categories = [] } = useQuery({
