@@ -419,6 +419,70 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
           </div>
         </div>
       )}
+
+      {/* B3: Confirmation dialog for Approve / Reject / Delete */}
+      <AlertDialog open={!!confirmAction} onOpenChange={(open) => !open && setConfirmAction(null)}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              {confirmAction?.type === 'delete' && <AlertTriangle className="w-5 h-5 text-destructive shrink-0" />}
+              {confirmAction?.type === 'reject' && <AlertTriangle className="w-5 h-5 text-destructive shrink-0" />}
+              {confirmAction?.type === 'approve' && <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: 'hsl(var(--success))' }} />}
+              {confirmAction?.type === 'approve' && `Approve "${confirmAction.req.name}"?`}
+              {confirmAction?.type === 'reject' && `Reject "${confirmAction?.req.name}"?`}
+              {confirmAction?.type === 'delete' && `Delete "${confirmAction?.req.name}"?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                {confirmAction?.type === 'approve' && (
+                  <>
+                    <p>This will publish the listing to the public directory.</p>
+                    <ul className="text-xs space-y-1 pl-4 list-disc">
+                      <li>Phone <strong className="text-foreground">{confirmAction.req.phone}</strong> will be checked against existing shops.</li>
+                      {confirmAction.req.category_text && (
+                        <li>Category <strong className="text-foreground">"{confirmAction.req.category_text}"</strong> will be auto-mapped if it exists.</li>
+                      )}
+                      {confirmAction.req.image_url && <li>The submitted image will be renamed to the shop's slug.</li>}
+                    </ul>
+                  </>
+                )}
+                {confirmAction?.type === 'reject' && (
+                  <p>The request will be marked rejected. It will remain visible in the audit history but won't appear publicly.</p>
+                )}
+                {confirmAction?.type === 'delete' && (
+                  <p>
+                    The request and its uploaded image will be <strong className="text-foreground">permanently removed</strong>. This cannot be undone.
+                  </p>
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!actionLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={!!actionLoading}
+              onClick={async () => {
+                if (!confirmAction) return;
+                const { type, req } = confirmAction;
+                setConfirmAction(null);
+                if (type === 'approve') await handleApprove(req);
+                else if (type === 'reject') await handleReject(req);
+                else await handleDelete(req);
+              }}
+              className={
+                confirmAction?.type === 'approve'
+                  ? ''
+                  : 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+              }
+            >
+              {actionLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Working…</> : (
+                confirmAction?.type === 'approve' ? 'Approve & Publish' :
+                confirmAction?.type === 'reject' ? 'Reject Request' : 'Delete Request'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
