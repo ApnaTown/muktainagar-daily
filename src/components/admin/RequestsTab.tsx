@@ -291,7 +291,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
                         {req.status === 'pending' && (
                           <>
                             <button
-                              onClick={() => handleApprove(req)}
+                              onClick={() => setConfirmAction({ type: 'approve', req })}
                               disabled={actionLoading === req.id}
                               className="p-1.5 hover:bg-success/10 rounded-lg transition-colors disabled:opacity-50"
                               title="Approve"
@@ -300,7 +300,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
                               {actionLoading === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ThumbsUp className="w-4 h-4" />}
                             </button>
                             <button
-                              onClick={() => handleReject(req)}
+                              onClick={() => setConfirmAction({ type: 'reject', req })}
                               disabled={actionLoading === req.id}
                               className="p-1.5 text-destructive hover:bg-destructive/10 rounded-lg transition-colors disabled:opacity-50"
                               title="Reject"
@@ -310,7 +310,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
                           </>
                         )}
                         <button
-                          onClick={() => handleDelete(req)}
+                          onClick={() => setConfirmAction({ type: 'delete', req })}
                           disabled={actionLoading === req.id}
                           className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors disabled:opacity-50"
                           title="Delete request"
@@ -400,14 +400,14 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
             {viewRequest.status === 'pending' && (
               <div className="px-6 pb-6 flex gap-3 border-t border-border pt-4">
                 <button
-                  onClick={() => handleReject(viewRequest)}
+                  onClick={() => setConfirmAction({ type: 'reject', req: viewRequest })}
                   disabled={!!actionLoading}
                   className="flex-1 py-2.5 border border-border rounded-xl font-semibold text-destructive hover:bg-destructive/5 transition-colors text-sm disabled:opacity-50"
                 >
                   {actionLoading === viewRequest.id ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Reject'}
                 </button>
                 <button
-                  onClick={() => handleApprove(viewRequest)}
+                  onClick={() => setConfirmAction({ type: 'approve', req: viewRequest })}
                   disabled={!!actionLoading}
                   className="flex-1 py-2.5 rounded-xl font-bold text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                   style={{ background: 'hsl(var(--success))', color: 'hsl(var(--success-foreground))' }}
