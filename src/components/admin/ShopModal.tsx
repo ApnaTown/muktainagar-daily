@@ -122,7 +122,7 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setForm((f) => ({ ...f, latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) }));
-        setMapsLink(''); setParsedPreview(null); setMapsLinkInput(''); setLocating(false);
+        setParsedPreview(null); setMapsLinkInput(''); setLocating(false);
         toast.success('Location captured!');
       },
       (err) => {
@@ -149,13 +149,13 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
   const confirmLocation = () => {
     if (!parsedPreview) return;
     setForm((f) => ({ ...f, latitude: parsedPreview.lat.toFixed(6), longitude: parsedPreview.lng.toFixed(6) }));
-    setMapsLink(parsedPreview.rawUrl);
+    
     setParsedPreview(null); setMapsLinkInput(''); setMapsLinkError('');
   };
 
   const clearLocation = () => {
     setForm((f) => ({ ...f, latitude: '', longitude: '' }));
-    setMapsLink(''); setParsedPreview(null); setMapsLinkInput(''); setMapsLinkError('');
+    setParsedPreview(null); setMapsLinkInput(''); setMapsLinkError('');
   };
 
   /* ── Validation ─────────────────────────────────────────────── */
@@ -174,7 +174,6 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
 
   /* ── Image crop ─────────────────────────────────────────────── */
   const handleCropComplete = async (blob: Blob, previewDataUrl: string) => {
-    setCroppedBlob(blob);
     setCropPreview(previewDataUrl);
     // Upload immediately so it's ready for save — name file after shop slug
     setUploading(true);
@@ -200,7 +199,7 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
   };
 
   const handleCropClear = () => {
-    setCroppedBlob(null); setCropPreview('');
+    setCropPreview('');
     // Restore original image URL on clear (don't wipe it unless user explicitly cleared)
     setForm((f) => ({ ...f, image_url: oldImageUrl.current || '' }));
   };
