@@ -131,15 +131,8 @@ export function AnalyticsTab() {
           <button
             onClick={() => {
               const headers = ['Shop Name', 'Area', 'Calls', 'WhatsApp', 'Total'];
-              const csvRows = sortedShops.map((r: any) => [r.name, r.area ?? '', r.call, r.whatsapp, r.total]);
-              const csv = [headers, ...csvRows].map((row) => row.map((v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-              const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `muktainagar-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
-              a.click();
-              URL.revokeObjectURL(url);
+              const csvRows = sortedShops.map((r) => [r.name, r.area ?? '', r.call, r.whatsapp, r.total]);
+              downloadCsv('muktainagar-analytics', headers, csvRows);
             }}
             className="flex items-center gap-2 bg-card border border-border text-foreground px-4 py-2 rounded-lg font-semibold text-sm hover:bg-muted transition-colors shrink-0"
           >
