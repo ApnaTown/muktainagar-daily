@@ -3,8 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Eye, Trash2, ThumbsUp, ThumbsDown, Loader2, Inbox, X, MapPin, Download,
+  AlertTriangle, CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { formatTime, normalizePhone } from '@/lib/shopUtils';
 import { extractStoragePath } from './adminHelpers';
 import { renameShopImage } from '@/lib/storageNaming';
@@ -40,6 +45,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
   const [statusFilter, setStatusFilter] = useState<RequestStatus | 'all'>('pending');
   const [viewRequest, setViewRequest] = useState<ShopRequest | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ type: 'approve' | 'reject' | 'delete'; req: ShopRequest } | null>(null);
 
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ['admin-requests', statusFilter],
@@ -52,7 +58,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
     },
   });
 
-  // MINOR FIX: independent pending count so badge is correct regardless of statusFilter
+  // Independent pending count so the badge stays accurate regardless of statusFilter
   const { data: pendingCount = 0 } = useQuery({
     queryKey: ['admin-requests-pending-count'],
     queryFn: async () => {
