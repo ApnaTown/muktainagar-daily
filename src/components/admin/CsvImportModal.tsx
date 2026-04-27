@@ -194,6 +194,9 @@ export function CsvImportModal({ onClose, onDone }: CsvImportModalProps) {
                 <li>Download the CSV template below</li><li>Fill in your shop data — one shop per row</li>
                 <li>Upload the file and review the preview</li><li>Import only valid rows</li>
               </ol>
+              <p className="text-xs text-muted-foreground pt-1">
+                <strong>Amenities:</strong> separate multiple values with a pipe <code className="px-1 py-0.5 rounded bg-muted">|</code> &nbsp;e.g. <code className="px-1 py-0.5 rounded bg-muted">Parking|AC|Wi-Fi</code>
+              </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 items-start">
               <button onClick={downloadTemplate} className="flex items-center gap-2 border border-border bg-background text-foreground px-4 py-2.5 rounded-lg font-semibold text-sm hover:bg-muted transition-colors">
