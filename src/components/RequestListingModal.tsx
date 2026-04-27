@@ -241,6 +241,7 @@ export function RequestListingModal({ onClose }: Props) {
       latitude: form.latitude ? parseFloat(form.latitude) : null,
       longitude: form.longitude ? parseFloat(form.longitude) : null,
       maps_link: mapsLink || null,
+      amenities: amenities.length > 0 ? amenities : null,
     });
     setSaving(false);
     if (error) { toast.error('Submission failed. Please try again.'); return; }
@@ -353,6 +354,10 @@ export function RequestListingModal({ onClose }: Props) {
             <input value={form.keywords} onChange={(e) => set('keywords', e.target.value)}
               className={inputCls} placeholder="e.g. grocery, medicines, electronics" maxLength={200} />
             <p className="text-[11px] text-muted-foreground mt-1">Separate keywords with commas</p>
+          </Field>
+
+          <Field label="Amenities (optional)">
+            <AmenitiesPicker value={amenities} onChange={setAmenities} />
           </Field>
 
           {/* ── Section: Location ─────────────────────────────── */}
