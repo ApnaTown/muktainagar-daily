@@ -35,6 +35,7 @@ interface ShopRequest {
   latitude: number | null;
   longitude: number | null;
   maps_link: string | null;
+  amenities: string[] | null;
 }
 
 interface RequestsTabProps {
@@ -117,6 +118,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
         // and isShopOpen() compute live status from times
         ...(hasAnyHours ? {} : { is_open: true }),
         is_verified: false,
+        amenities: Array.isArray(req.amenities) && req.amenities.length > 0 ? req.amenities : [],
       } as any])
       .select('id')
       .single();
