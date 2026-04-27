@@ -8,6 +8,7 @@ import { compressImage } from '@/lib/imageUtils';
 import { parseGoogleMapsLink } from '@/lib/mapsUtils';
 import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
+import { AmenitiesPicker } from '@/components/shared/AmenitiesPicker';
 import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import { uploadShopImage } from '@/lib/storageNaming';
 
@@ -63,6 +64,7 @@ export function RequestListingModal({ onClose }: Props) {
     latitude: '',
     longitude: '',
   });
+  const [amenities, setAmenities] = useState<string[]>([]);
 
   const [mapsLink, setMapsLink]         = useState('');
   const [mapsLinkInput, setMapsLinkInput] = useState('');
