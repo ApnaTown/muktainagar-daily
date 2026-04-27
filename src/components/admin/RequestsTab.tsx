@@ -371,6 +371,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
                   </div>
                 </div>
               )}
+              {(viewRequest.latitude && viewRequest.longitude) ? (
                 <div className="flex items-start gap-3">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide w-20 shrink-0 pt-0.5">Location</span>
                   <div className="flex flex-col gap-0.5">
