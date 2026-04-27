@@ -359,7 +359,18 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
                   </div>
                 ) : null
               )}
-              {(viewRequest.latitude && viewRequest.longitude) ? (
+              {Array.isArray(viewRequest.amenities) && viewRequest.amenities.length > 0 && (
+                <div className="flex items-start gap-3">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide w-20 shrink-0 pt-0.5">Amenities</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {viewRequest.amenities.map((a, i) => (
+                      <span key={`${a}-${i}`} className="text-xs px-2 py-0.5 rounded-full font-medium border border-border bg-muted text-foreground">
+                        {a}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
                 <div className="flex items-start gap-3">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide w-20 shrink-0 pt-0.5">Location</span>
                   <div className="flex flex-col gap-0.5">
