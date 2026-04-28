@@ -134,21 +134,10 @@ export function ShopCard({ shop }: { shop: Shop }) {
             )}
           </div>
 
-          {/* Open/closed badge — only shown here when no image (badge is on the image overlay otherwise) */}
+          {/* Smart status chip — only shown here when no image (chip is on image overlay otherwise) */}
           {(!shop.image_url || imgError) && (
-            <div
-              className={`shrink-0 flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold border ${
-                open ? 'border-success/30 text-success' : 'border-destructive/20 text-destructive'
-              }`}
-              style={{
-                background: open ? 'hsl(var(--success) / 0.1)' : 'hsl(var(--destructive) / 0.08)',
-              }}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full shrink-0 ${open ? 'animate-pulse-open' : ''}`}
-                style={{ background: open ? 'hsl(var(--success))' : 'hsl(var(--destructive))' }}
-              />
-              {open ? 'OPEN' : 'CLOSED'}
+            <div className="shrink-0">
+              <StatusChip shop={shop} variant="inline" size="sm" />
             </div>
           )}
         </div>
@@ -158,6 +147,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
           {shop.phone && (
             <a
               href={`tel:${shop.phone}`}
+              onClick={() => haptic('press')}
               className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
             >
@@ -169,6 +159,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
               href={`https://wa.me/${waNumber}`}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => haptic('press')}
               className="flex-1 flex items-center justify-center gap-1.5 text-white min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: '#25D366' }}
             >
@@ -180,6 +171,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => haptic('tap')}
               className="flex-1 flex items-center justify-center gap-1.5 text-white min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: 'hsl(211 100% 45%)' }}
             >
