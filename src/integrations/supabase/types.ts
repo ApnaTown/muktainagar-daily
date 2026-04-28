@@ -56,20 +56,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "fk_sc_cat"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_sc_shop"
-            columns: ["shop_id"]
-            isOneToOne: false
-            referencedRelation: "shops"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "shop_categories_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
