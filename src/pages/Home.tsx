@@ -182,9 +182,12 @@ export default function Home() {
   const { data: shops = [] } = useQuery({
     queryKey: ['shops', 'all', ''],
     queryFn: async () => {
+      // B1 — slim select: only columns this page renders + the join shape used downstream.
       const { data, error } = await supabase
         .from('shops')
-        .select('*, shop_categories(category_id, categories(name, icon, is_active))')
+        .select(
+          'id, name, slug, area, sub_area, address, image_url, phone, whatsapp, opening_time, closing_time, is_open, is_verified, description, keywords, latitude, longitude, created_at, shop_categories(category_id, categories(name, icon, is_active))'
+        )
         .eq('is_active', true);
       if (error) throw error;
       return data;
