@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Phone, MessageCircle, MapPin, Clock, ShieldCheck } from 'lucide-react';
-import { formatTime, isShopOpen } from '@/lib/shopUtils';
+import { formatTime } from '@/lib/shopUtils';
+import { ShopImage } from '@/components/shared/ShopImage';
+import { StatusChip } from '@/components/shared/StatusChip';
+import { haptic } from '@/lib/uxUtils';
 
 interface Shop {
   id: string;
@@ -24,7 +27,6 @@ interface Shop {
 
 export function ShopCard({ shop }: { shop: Shop }) {
   const navigate = useNavigate();
-  const open = isShopOpen(shop);
   const [imgError, setImgError] = useState(false);
   const shopPath = shop.slug ? `/shop/${shop.slug}` : `/shop/${shop.id}`;
 
@@ -59,35 +61,18 @@ export function ShopCard({ shop }: { shop: Shop }) {
       className="bg-card rounded-xl border border-border hover:shadow-md transition-all cursor-pointer active:scale-[0.99] overflow-hidden"
       onClick={() => navigate(shopPath)}
     >
-      {/* Shop image — aspect-ratio responsive, gradient overlay for polish */}
+      {/* Shop image — progressive blur-up via shared component */}
       {shop.image_url && !imgError && (
         <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16/9' }}>
-          <img
-            src={shop.image_url}
-            alt={shop.name}
-            loading="lazy"
-            className="w-full h-full object-cover"
-            onError={() => setImgError(true)}
-          />
+          <ShopImage src={shop.image_url} alt={shop.name} onError={() => setImgError(true)} />
           {/* Subtle bottom gradient so content below reads clearly */}
           <div
             className="absolute inset-x-0 bottom-0 h-12 pointer-events-none"
             style={{ background: 'linear-gradient(to top, hsl(var(--card) / 0.7), transparent)' }}
           />
-          {/* Open/Closed badge overlaid on image top-right */}
-          <div
-            className={`absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-sm ${
-              open ? 'border-success/40 text-success' : 'border-destructive/30 text-destructive'
-            }`}
-            style={{
-              background: open ? 'hsl(var(--card) / 0.85)' : 'hsl(var(--card) / 0.85)',
-            }}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${open ? 'animate-pulse-open' : ''}`}
-              style={{ background: open ? 'hsl(var(--success))' : 'hsl(var(--destructive))' }}
-            />
-            {open ? 'OPEN' : 'CLOSED'}
+          {/* Smart status chip overlaid on image top-right */}
+          <div className="absolute top-2 right-2">
+            <StatusChip shop={shop} variant="overlay" size="sm" />
           </div>
         </div>
       )}
@@ -149,21 +134,10 @@ export function ShopCard({ shop }: { shop: Shop }) {
             )}
           </div>
 
-          {/* Open/closed badge — only shown here when no image (badge is on the image overlay otherwise) */}
+          {/* Smart status chip — only shown here when no image (chip is on image overlay otherwise) */}
           {(!shop.image_url || imgError) && (
-            <div
-              className={`shrink-0 flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold border ${
-                open ? 'border-success/30 text-success' : 'border-destructive/20 text-destructive'
-              }`}
-              style={{
-                background: open ? 'hsl(var(--success) / 0.1)' : 'hsl(var(--destructive) / 0.08)',
-              }}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full shrink-0 ${open ? 'animate-pulse-open' : ''}`}
-                style={{ background: open ? 'hsl(var(--success))' : 'hsl(var(--destructive))' }}
-              />
-              {open ? 'OPEN' : 'CLOSED'}
+            <div className="shrink-0">
+              <StatusChip shop={shop} variant="inline" size="sm" />
             </div>
           )}
         </div>
@@ -173,6 +147,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
           {shop.phone && (
             <a
               href={`tel:${shop.phone}`}
+              onClick={() => haptic('press')}
               className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
             >
@@ -184,6 +159,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
               href={`https://wa.me/${waNumber}`}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => haptic('press')}
               className="flex-1 flex items-center justify-center gap-1.5 text-white min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: '#25D366' }}
             >
@@ -195,6 +171,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => haptic('tap')}
               className="flex-1 flex items-center justify-center gap-1.5 text-white min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: 'hsl(211 100% 45%)' }}
             >

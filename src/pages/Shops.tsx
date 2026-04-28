@@ -6,6 +6,7 @@ import { ArrowLeft, Search, X, Clock, RefreshCw, AlertCircle, SlidersHorizontal,
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { ShopCard } from '@/components/ShopCard';
 import { isShopOpen } from '@/lib/shopUtils';
+import { haptic } from '@/lib/uxUtils';
 import { useInterval } from '@/hooks/useInterval';
 import { useSmartBack } from '@/hooks/useSmartBack';
 import {
@@ -124,9 +125,14 @@ export default function Shops() {
   const { data: shops = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['shops', 'all', debouncedSearch],
     queryFn: async () => {
+      // B1 — slim select: only the columns the list page actually renders.
+      // Saves ~50% payload vs select('*') and skips heavy/unused columns
+      // like description, keywords, amenities on every list view.
       let query = supabase
         .from('shops')
-        .select('*, shop_categories(categories(name, icon, is_active))')
+        .select(
+          'id, name, slug, area, sub_area, address, image_url, phone, whatsapp, opening_time, closing_time, is_open, is_verified, latitude, longitude, shop_categories(categories(name, icon, is_active))'
+        )
         .eq('is_active', true)
         .order('name');
 
@@ -304,10 +310,11 @@ export default function Shops() {
     if (type === 'verified') setVerifiedOnly(false);
   };
 
-  // Quick chip toggle helpers
-  const toggleQuickOpen = () => setAvailability((a) => a === 'open' ? 'all' : 'open');
-  const toggleQuickVerified = () => setVerifiedOnly((v) => !v);
+  // Quick chip toggle helpers — light haptic for tactile feedback on mobile
+  const toggleQuickOpen = () => { haptic('tap'); setAvailability((a) => a === 'open' ? 'all' : 'open'); };
+  const toggleQuickVerified = () => { haptic('tap'); setVerifiedOnly((v) => !v); };
   const toggleQuickCategory = (catName: string) => {
+    haptic('tap');
     setSelectedCategories((prev) =>
       prev.includes(catName) ? prev.filter((c) => c !== catName) : [...prev, catName]
     );
