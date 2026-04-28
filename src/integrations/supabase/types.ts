@@ -312,6 +312,25 @@ export type Database = {
         Args: { p_exclude_id?: string; p_name: string }
         Returns: string
       }
+      get_trending_shops: {
+        Args: { lim?: number }
+        Returns: {
+          area: string
+          calls_30d: number
+          closing_time: string
+          id: string
+          image_url: string
+          is_open: boolean
+          is_verified: boolean
+          name: string
+          opening_time: string
+          phone: string
+          slug: string
+          total_30d: number
+          waps_30d: number
+          whatsapp: string
+        }[]
+      }
       refresh_engagement_stats: { Args: never; Returns: undefined }
       search_shops: {
         Args: { lim?: number; q: string }
