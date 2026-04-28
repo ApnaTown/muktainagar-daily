@@ -43,8 +43,35 @@ export function isShopOpen(shop: {
   opening_time?: string | null;
   closing_time?: string | null;
 }): boolean {
+  return getShopStatus(shop).open;
+}
+
+/** Status descriptor used by every shop card / detail page. */
+export type ShopStatus = {
+  /** True if the shop is currently open. */
+  open: boolean;
+  /** Short human label: "Open · Closes in 35 min", "Closed · Opens at 9:00 AM" etc. */
+  label: string;
+  /** "imminent" within 30 min boundary → highlight in amber; "normal" otherwise. */
+  urgency: 'normal' | 'imminent';
+};
+
+/**
+ * Compute open/closed state PLUS a friendly countdown label.
+ * Pure function, safe for memoisation. Recomputes minute-by-minute when callers
+ * re-render (Shops page already invalidates queries every 60s).
+ */
+export function getShopStatus(shop: {
+  is_open: boolean;
+  opening_time?: string | null;
+  closing_time?: string | null;
+}): ShopStatus {
   const { opening_time, closing_time, is_open } = shop;
-  if (!opening_time || !closing_time) return is_open;
+
+  // No hours → fall back to the manual flag with no countdown
+  if (!opening_time || !closing_time) {
+    return { open: is_open, label: is_open ? 'Open' : 'Closed', urgency: 'normal' };
+  }
 
   const now = new Date();
   const [oh, om] = opening_time.split(':').map(Number);
@@ -52,10 +79,34 @@ export function isShopOpen(shop: {
   const nowMins = now.getHours() * 60 + now.getMinutes();
   const openMins = oh * 60 + om;
   const closeMins = ch * 60 + cm;
+  const overnight = closeMins < openMins;
 
-  // Handle overnight shops (e.g. 10 PM – 2 AM)
-  if (closeMins < openMins) {
-    return nowMins >= openMins || nowMins < closeMins;
+  const open = overnight
+    ? (nowMins >= openMins || nowMins < closeMins)
+    : (nowMins >= openMins && nowMins < closeMins);
+
+  // Mod-1440 distance forward in minutes (handles overnight cleanly)
+  const minutesUntil = (target: number) => ((target - nowMins) % 1440 + 1440) % 1440;
+
+  if (open) {
+    const mLeft = minutesUntil(closeMins) || 1440;
+    if (mLeft <= 60) {
+      return { open: true, label: `Closes in ${formatDuration(mLeft)}`, urgency: 'imminent' };
+    }
+    return { open: true, label: `Open · until ${formatTime(closing_time)}`, urgency: 'normal' };
+  } else {
+    const mUntil = minutesUntil(openMins) || 1440;
+    if (mUntil <= 60) {
+      return { open: false, label: `Opens in ${formatDuration(mUntil)}`, urgency: 'imminent' };
+    }
+    return { open: false, label: `Closed · opens ${formatTime(opening_time)}`, urgency: 'normal' };
   }
-  return nowMins >= openMins && nowMins < closeMins;
+}
+
+/** "47 min" or "2h 5m" — compact, mobile-friendly. */
+function formatDuration(mins: number): string {
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
