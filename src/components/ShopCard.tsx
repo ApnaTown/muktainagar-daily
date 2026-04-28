@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Phone, MessageCircle, MapPin, Clock, ShieldCheck } from 'lucide-react';
-import { formatTime, isShopOpen } from '@/lib/shopUtils';
+import { formatTime } from '@/lib/shopUtils';
+import { ShopImage } from '@/components/shared/ShopImage';
+import { StatusChip } from '@/components/shared/StatusChip';
+import { haptic } from '@/lib/uxUtils';
 
 interface Shop {
   id: string;
@@ -24,7 +27,6 @@ interface Shop {
 
 export function ShopCard({ shop }: { shop: Shop }) {
   const navigate = useNavigate();
-  const open = isShopOpen(shop);
   const [imgError, setImgError] = useState(false);
   const shopPath = shop.slug ? `/shop/${shop.slug}` : `/shop/${shop.id}`;
 
