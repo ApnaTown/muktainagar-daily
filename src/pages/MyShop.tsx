@@ -1,0 +1,289 @@
+import { useEffect, useState, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power } from 'lucide-react';
+import { toast } from 'sonner';
+
+const inputCls =
+  'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm';
+
+export default function MyShop() {
+  const { user, isShopkeeper, isAdmin, loading } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [params, setParams] = useSearchParams();
+
+  // Load shops the user owns
+  const { data: ownedShops, isLoading } = useQuery({
+    queryKey: ['my-shops', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('shop_owners')
+        .select('shop_id, shops(*)')
+        .eq('user_id', user!.id);
+      if (error) throw error;
+      return (data || []).map((r: any) => r.shops).filter(Boolean);
+    },
+  });
+
+  const selectedId = params.get('id') || ownedShops?.[0]?.id || null;
+  const shop = useMemo(() => ownedShops?.find((s: any) => s.id === selectedId), [ownedShops, selectedId]);
+
+  if (loading) return <Centered>Loading…</Centered>;
+  if (!user) { navigate('/auth?next=/my-shop'); return null; }
+  if (!isShopkeeper && !isAdmin) {
+    return (
+      <Centered>
+        <Store className="w-10 h-10 text-muted-foreground/50 mb-3" />
+        <p className="font-semibold text-foreground">No shop ownership yet</p>
+        <p className="text-sm text-muted-foreground mt-1 text-center max-w-xs">
+          Find your shop on the directory and tap "Claim this shop" to request ownership.
+        </p>
+        <button onClick={() => navigate('/shops')} className="mt-4 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Browse Shops</button>
+      </Centered>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-muted">
+      <header className="bg-primary text-primary-foreground px-4 py-3 flex items-center gap-2 shadow-md">
+        <button onClick={() => navigate('/')} className="p-1 hover:bg-primary-foreground/10 rounded-lg">
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <Store className="w-5 h-5 shrink-0" />
+        <span className="font-bold text-base sm:text-lg truncate">My Shop</span>
+      </header>
+
+      <div className="max-w-2xl mx-auto px-4 py-4">
+        {isLoading ? (
+          <div className="text-center py-12"><Loader2 className="w-5 h-5 animate-spin inline" /></div>
+        ) : !ownedShops?.length ? (
+          <Centered>
+            <Store className="w-10 h-10 text-muted-foreground/50 mb-3" />
+            <p className="font-semibold text-foreground">You don't own any shops yet</p>
+            <p className="text-sm text-muted-foreground mt-1 text-center max-w-xs">
+              Find your shop on the directory and tap "Claim this shop" to request ownership.
+            </p>
+            <button onClick={() => navigate('/shops')} className="mt-4 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Browse Shops</button>
+          </Centered>
+        ) : (
+          <>
+            {ownedShops.length > 1 && (
+              <div className="mb-4 bg-card rounded-xl border border-border p-3">
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Active shop</label>
+                <div className="relative mt-1">
+                  <select
+                    value={selectedId || ''}
+                    onChange={(e) => setParams({ id: e.target.value })}
+                    className="w-full appearance-none px-3 py-2.5 pr-9 rounded-lg border border-input bg-background text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    {ownedShops.map((s: any) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
+                </div>
+              </div>
+            )}
+            {shop && <ShopEditor key={shop.id} shop={shop} onSaved={() => qc.invalidateQueries({ queryKey: ['my-shops', user.id] })} />}
+            {shop && <EngagementCard shopId={shop.id} />}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Editor ──────────────────────────────────────────────────────── */
+function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
+  const [form, setForm] = useState({
+    name: shop.name || '',
+    description: shop.description || '',
+    address: shop.address || '',
+    area: shop.area || '',
+    sub_area: shop.sub_area || '',
+    phone: shop.phone || '',
+    whatsapp: shop.whatsapp || '',
+    opening_time: shop.opening_time || '',
+    closing_time: shop.closing_time || '',
+    is_open: shop.is_open ?? true,
+    image_url: shop.image_url || '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [togglingOpen, setTogglingOpen] = useState(false);
+
+  function set<K extends keyof typeof form>(k: K, v: typeof form[K]) {
+    setForm((f) => ({ ...f, [k]: v }));
+  }
+
+  async function quickToggleOpen() {
+    setTogglingOpen(true);
+    const next = !form.is_open;
+    const { error } = await supabase.from('shops').update({ is_open: next }).eq('id', shop.id);
+    setTogglingOpen(false);
+    if (error) { toast.error(error.message); return; }
+    set('is_open', next);
+    toast.success(next ? 'Marked as Open' : 'Marked as Closed');
+    onSaved();
+  }
+
+  async function save() {
+    if (!form.name.trim()) { toast.error('Name is required'); return; }
+    setSaving(true);
+    const { error } = await supabase.from('shops').update({
+      name: form.name.trim(),
+      description: form.description.trim() || null,
+      address: form.address.trim() || null,
+      area: form.area.trim() || null,
+      sub_area: form.sub_area.trim() || null,
+      phone: form.phone.trim() || null,
+      whatsapp: form.whatsapp.trim() || null,
+      opening_time: form.opening_time || null,
+      closing_time: form.closing_time || null,
+      is_open: form.is_open,
+    }).eq('id', shop.id);
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Shop updated.');
+    onSaved();
+  }
+
+  return (
+    <div className="bg-card rounded-2xl border border-border p-4 space-y-4 mb-4">
+      {shop.is_verified && (
+        <div className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-semibold w-fit">
+          <ShieldCheck className="w-3.5 h-3.5" /> Verified shop
+        </div>
+      )}
+
+      {/* Quick open toggle */}
+      <button
+        onClick={quickToggleOpen}
+        disabled={togglingOpen}
+        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 font-bold text-sm transition-all ${
+          form.is_open
+            ? 'bg-success/10 border-success/40 text-success'
+            : 'bg-destructive/10 border-destructive/30 text-destructive'
+        } disabled:opacity-50`}
+      >
+        <span className="flex items-center gap-2">
+          <Power className="w-4 h-4" />
+          {form.is_open ? 'OPEN — accepting customers' : 'CLOSED'}
+        </span>
+        <span className="text-[11px] font-semibold opacity-80">Tap to toggle</span>
+      </button>
+
+      <Field label="Shop name *">
+        <input value={form.name} onChange={(e) => set('name', e.target.value)} className={inputCls} />
+      </Field>
+      <Field label="Description">
+        <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} className={inputCls + ' resize-none'} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Phone">
+          <input value={form.phone} onChange={(e) => set('phone', e.target.value)} inputMode="tel" className={inputCls} />
+        </Field>
+        <Field label="WhatsApp">
+          <input value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} inputMode="tel" className={inputCls} />
+        </Field>
+      </div>
+      <Field label="Area">
+        <input value={form.area} onChange={(e) => set('area', e.target.value)} className={inputCls} />
+      </Field>
+      <Field label="Sub-area">
+        <input value={form.sub_area} onChange={(e) => set('sub_area', e.target.value)} className={inputCls} />
+      </Field>
+      <Field label="Address">
+        <input value={form.address} onChange={(e) => set('address', e.target.value)} className={inputCls} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Opening (e.g. 9:00 AM)">
+          <input value={form.opening_time} onChange={(e) => set('opening_time', e.target.value)} placeholder="9:00 AM" className={inputCls} />
+        </Field>
+        <Field label="Closing (e.g. 9:00 PM)">
+          <input value={form.closing_time} onChange={(e) => set('closing_time', e.target.value)} placeholder="9:00 PM" className={inputCls} />
+        </Field>
+      </div>
+
+      <p className="text-[11px] text-muted-foreground">
+        Categories, verification, and visibility are managed by admin.
+      </p>
+
+      <button
+        onClick={save} disabled={saving}
+        className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+      >
+        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+        Save Changes
+      </button>
+    </div>
+  );
+}
+
+/* ─── Engagement card (30-day) ───────────────────────────────────── */
+function EngagementCard({ shopId }: { shopId: string }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ['my-shop-engagement', shopId],
+    queryFn: async () => {
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from('shop_engagement')
+        .select('event_type')
+        .eq('shop_id', shopId)
+        .gte('created_at', since);
+      if (error) throw error;
+      const calls = (data || []).filter((r: any) => r.event_type === 'call').length;
+      const waps  = (data || []).filter((r: any) => r.event_type === 'whatsapp').length;
+      return { calls, waps, total: calls + waps };
+    },
+  });
+
+  return (
+    <div className="bg-card rounded-2xl border border-border p-4">
+      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Engagement (last 30 days)</p>
+      {isLoading ? (
+        <div className="text-center py-4"><Loader2 className="w-4 h-4 animate-spin inline text-muted-foreground" /></div>
+      ) : (
+        <div className="grid grid-cols-3 gap-3">
+          <Stat icon={<Phone className="w-4 h-4" />} label="Calls" value={data?.calls ?? 0} tone="primary" />
+          <Stat icon={<MessageCircle className="w-4 h-4" />} label="WhatsApp" value={data?.waps ?? 0} tone="success" />
+          <Stat icon={<span className="text-base">📈</span>} label="Total" value={data?.total ?? 0} tone="muted" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: number; tone: 'primary'|'success'|'muted' }) {
+  const styles = {
+    primary: { background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' },
+    success: { background: 'hsl(142 70% 45% / 0.12)', color: 'hsl(142 70% 30%)' },
+    muted:   { background: 'hsl(var(--muted))', color: 'hsl(var(--foreground))' },
+  }[tone];
+  return (
+    <div className="rounded-xl p-3 text-center" style={styles}>
+      <div className="flex items-center justify-center gap-1 mb-1">{icon}<span className="text-[10px] font-semibold uppercase tracking-wider opacity-80">{label}</span></div>
+      <div className="text-2xl font-bold leading-none">{value}</div>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-semibold text-foreground mb-1">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 text-muted-foreground">
+      {children}
+    </div>
+  );
+}
