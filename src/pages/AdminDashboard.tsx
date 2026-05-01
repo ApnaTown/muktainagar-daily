@@ -3,19 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench } from 'lucide-react';
+import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, UserCog } from 'lucide-react';
 
 import { ShopsTab } from '@/components/admin/ShopsTab';
 import { CategoriesTab } from '@/components/admin/CategoriesTab';
 import { AnalyticsTab } from '@/components/admin/AnalyticsTab';
 import { RequestsTab } from '@/components/admin/RequestsTab';
 import { DataQualityTab } from '@/components/admin/DataQualityTab';
+import { OwnersTab } from '@/components/admin/OwnersTab';
 import { ShopModal } from '@/components/admin/ShopModal';
 import { CategoryModal } from '@/components/admin/CategoryModal';
 import { CsvImportModal } from '@/components/admin/CsvImportModal';
 import { SpeedShopModal } from '@/components/admin/SpeedShopModal';
 
-type Tab = 'shops' | 'categories' | 'analytics' | 'requests' | 'quality';
+type Tab = 'shops' | 'categories' | 'analytics' | 'requests' | 'quality' | 'owners';
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState<Tab>('shops');
@@ -35,15 +36,16 @@ export default function AdminDashboard() {
   const { data: stats } = useQuery({
     queryKey: ['admin-stats'],
     queryFn: async () => {
-      const [{ count: total }, { count: active }, { count: cats }, { count: verified }, { count: pending }] =
+      const [{ count: total }, { count: active }, { count: cats }, { count: verified }, { count: pending }, { count: claims }] =
         await Promise.all([
           supabase.from('shops').select('id', { count: 'exact', head: true }),
           supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_active', true),
           supabase.from('categories').select('id', { count: 'exact', head: true }).eq('is_active', true),
           supabase.from('shops').select('id', { count: 'exact', head: true }).eq('is_verified', true),
           supabase.from('shop_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+          supabase.from('shop_claims').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
         ]);
-      return { total: total ?? 0, active: active ?? 0, cats: cats ?? 0, verified: verified ?? 0, pending: pending ?? 0 };
+      return { total: total ?? 0, active: active ?? 0, cats: cats ?? 0, verified: verified ?? 0, pending: pending ?? 0, claims: claims ?? 0 };
     },
     staleTime: 30_000, // P1: stop refetching on every tab switch
   });
@@ -105,6 +107,13 @@ export default function AdminDashboard() {
             icon={<Wrench className="w-4 h-4" />}
             label={<><span className="hidden sm:inline">Data Quality</span><span className="sm:hidden">Quality</span></>}
           />
+          <TabButton
+            active={tab === 'owners'}
+            onClick={() => setTab('owners')}
+            icon={<UserCog className="w-4 h-4" />}
+            label="Owners"
+            badge={stats?.claims ?? 0}
+          />
         </div>
 
         {tab === 'shops' && (
@@ -121,6 +130,7 @@ export default function AdminDashboard() {
           />
         )}
         {tab === 'quality' && <DataQualityTab onEditShop={(shop) => setShopForm(shop)} />}
+        {tab === 'owners' && <OwnersTab />}
       </div>
 
       {shopForm !== null && (
