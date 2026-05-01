@@ -67,6 +67,28 @@ export default function ShopDetail() {
     }
   }, [shop?.name]);
 
+  // Auto-open claim modal when ?claim=1 (after sign-in deep-link)
+  useEffect(() => {
+    if (shop && user && params.get('claim') === '1') {
+      setShowClaim(true);
+      params.delete('claim');
+      setParams(params, { replace: true });
+    }
+  }, [shop, user, params, setParams]);
+
+  // Is the current user already an owner of this shop?
+  const { data: isOwner } = useQuery({
+    queryKey: ['is-owner', shop?.id, user?.id],
+    enabled: !!shop?.id && !!user?.id,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('shop_owners')
+        .select('id', { count: 'exact', head: true })
+        .eq('shop_id', shop!.id).eq('user_id', user!.id);
+      return (count ?? 0) > 0;
+    },
+  });
+
   const handleShare = async () => {
     const url = window.location.href;
     const shareData = {
