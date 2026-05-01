@@ -3,20 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, UserCog } from 'lucide-react';
+import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench } from 'lucide-react';
 
 import { ShopsTab } from '@/components/admin/ShopsTab';
 import { CategoriesTab } from '@/components/admin/CategoriesTab';
 import { AnalyticsTab } from '@/components/admin/AnalyticsTab';
-import { RequestsTab } from '@/components/admin/RequestsTab';
 import { DataQualityTab } from '@/components/admin/DataQualityTab';
-import { OwnersTab } from '@/components/admin/OwnersTab';
+import { InboxTab } from '@/components/admin/InboxTab';
 import { ShopModal } from '@/components/admin/ShopModal';
 import { CategoryModal } from '@/components/admin/CategoryModal';
 import { CsvImportModal } from '@/components/admin/CsvImportModal';
 import { SpeedShopModal } from '@/components/admin/SpeedShopModal';
 
-type Tab = 'shops' | 'categories' | 'analytics' | 'requests' | 'quality' | 'owners';
+type Tab = 'shops' | 'categories' | 'analytics' | 'inbox' | 'quality';
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState<Tab>('shops');
@@ -95,24 +94,17 @@ export default function AdminDashboard() {
           <TabButton active={tab === 'categories'} onClick={() => setTab('categories')} icon={<Tag className="w-4 h-4" />} label="Categories" />
           <TabButton active={tab === 'analytics'} onClick={() => setTab('analytics')} icon={<BarChart2 className="w-4 h-4" />} label="Analytics" />
           <TabButton
-            active={tab === 'requests'}
-            onClick={() => setTab('requests')}
+            active={tab === 'inbox'}
+            onClick={() => setTab('inbox')}
             icon={<Inbox className="w-4 h-4" />}
-            label="Requests"
-            badge={stats?.pending ?? 0}
+            label="Inbox"
+            badge={(stats?.pending ?? 0) + (stats?.claims ?? 0)}
           />
           <TabButton
             active={tab === 'quality'}
             onClick={() => setTab('quality')}
             icon={<Wrench className="w-4 h-4" />}
             label={<><span className="hidden sm:inline">Data Quality</span><span className="sm:hidden">Quality</span></>}
-          />
-          <TabButton
-            active={tab === 'owners'}
-            onClick={() => setTab('owners')}
-            icon={<UserCog className="w-4 h-4" />}
-            label="Owners"
-            badge={stats?.claims ?? 0}
           />
         </div>
 
@@ -121,8 +113,10 @@ export default function AdminDashboard() {
         )}
         {tab === 'categories' && <CategoriesTab onEdit={(cat) => setCategoryForm(cat)} />}
         {tab === 'analytics' && <AnalyticsTab />}
-        {tab === 'requests' && (
-          <RequestsTab
+        {tab === 'inbox' && (
+          <InboxTab
+            pendingRequests={stats?.pending ?? 0}
+            pendingClaims={stats?.claims ?? 0}
             onShopCreated={() => {
               qc.invalidateQueries({ queryKey: ['admin-shops'] });
               qc.invalidateQueries({ queryKey: ['admin-stats'] });
@@ -130,7 +124,6 @@ export default function AdminDashboard() {
           />
         )}
         {tab === 'quality' && <DataQualityTab onEditShop={(shop) => setShopForm(shop)} />}
-        {tab === 'owners' && <OwnersTab />}
       </div>
 
       {shopForm !== null && (

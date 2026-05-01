@@ -1,155 +1,92 @@
-# Auth Wireup + Shopkeeper Role + give sql patch script for current changes of  cloud— Plan
+## Goal
 
-Current state (scanned):
+1. Combine the **Requests** and **Owners** admin tabs into a single top-level tab called **Inbox** with sub-tab "branches" (Listing Requests, Pending Claims, Owners, Direct Assign).
+2. Improve the owners view so admins can see **shops grouped by owner**, and **reassign** a shop from one user to another in one action (not just revoke + re-add).
+3. Auto-fix two project-rule violations found in `OwnersTab.tsx` (`window.prompt`, `window.confirm`) by replacing them with proper dialogs.
 
-- 1 auth user exists: `harshking5305@gmail.com` (will be promoted to admin).
-- No `user_roles` table, no `app_role` enum, no `has_role()` function.
-- No ownership column on `shops`.
-- `useAuth` currently uses `FALLBACK_ALLOW_ANY_USER_AS_ADMIN = true` (insecure for production).
-- All public-write tables (`shops`, `categories`, `shop_categories`) currently allow any `authenticated` user to mutate — this becomes unsafe the moment shopkeepers can sign in. Must be tightened.
-
-Goal: real role-based access with `admin`, `shopkeeper`, `user`; shopkeepers can claim shops (self-claim with admin approval) or be directly assigned by admin; many shops per shopkeeper; dedicated `/my-shop` dashboard.
+No database schema changes — uses existing `shop_owners`, `shop_claims`, `shop_requests`, `assign_shop_owner`, `revoke_shop_owner` RPCs.
 
 ---
 
-## Phase 1 — Database (one migration)
+## Changes
 
-1. **Enum + roles table**
-  - `app_role` enum: `admin | shopkeeper | user`.
-  - `public.user_roles (id, user_id → auth.users, role, created_at, unique(user_id, role))` with RLS.
-2. `**has_role(_user_id, _role)**` — `SECURITY DEFINER`, `STABLE`, `search_path=public`. Used by every policy to avoid RLS recursion.
-3. `**profiles` table** (lightweight)
-  - `id (= auth.uid)`, `full_name`, `phone`, `created_at`.
-  - Auto-created by trigger on `auth.users` insert (also auto-grants `'user'` role).
-4. **Ownership: `shop_owners` join table** (many shops per user)
-  - `(shop_id, user_id, assigned_at, assigned_by)`, unique `(shop_id, user_id)`.
-  - RLS: shopkeepers read their own rows; admins manage all.
-5. `**shop_claims` table** (self-claim queue)
-  - `id, shop_id, user_id, contact_phone, note, status (pending|approved|rejected), admin_notes, created_at, reviewed_at, reviewed_by`.
-  - RLS: user inserts/reads own claims; admins read/update all.
-  - On approve → insert into `shop_owners` + grant `shopkeeper` role + mark claim approved (done in app code, transactional).
-6. **Tighten existing RLS** (the unsafe part today)
-  - `shops`, `categories`, `shop_categories`, `shop_requests`:
-    - INSERT/UPDATE/DELETE → `has_role(auth.uid(), 'admin')` only.
-  - `shops` UPDATE → also allow if `EXISTS (select 1 from shop_owners where shop_id = shops.id and user_id = auth.uid())`, but **restrict allowed columns at app layer** (whitelist: name, description, address, area, sub_area, opening_time, closing_time, phone, whatsapp, image_url, is_open). `is_verified`, `is_active`, `slug`, `category_id` stay admin-only via a `BEFORE UPDATE` trigger that blocks non-admin changes to those columns.
-  - `shop_engagement` SELECT → admin OR owner of that `shop_id` (so shopkeepers see only their analytics).
-7. **Promote first admin**
-  - Insert `('admin')` for `harshking5305@gmail.com` via the migration's tail (idempotent `ON CONFLICT DO NOTHING`).
+### 1. New combined tab: `InboxTab`
 
-A clean SQL patch script will be saved alongside the migration (per project rule) and given to user in text form in chat.
-
----
-
-## Phase 2 — Frontend auth hardening
-
-- `src/hooks/useAuth.tsx`
-  - Flip `FALLBACK_ALLOW_ANY_USER_AS_ADMIN = false`.
-  - Extend `AppRole` to `'admin' | 'shopkeeper' | 'user'`.
-  - Add `isShopkeeper`, and resolve role by querying `user_roles` directly (single row → highest role wins: admin > shopkeeper > user) rather than only checking `has_role('admin')`.
-  - Keep the deferred `setTimeout` pattern to avoid auth-listener deadlocks.
-- `src/pages/Auth.tsx` — already exists; no structural change. Add a small "I'm a shop owner" hint linking to `/shops` so they can find and claim their shop after signup.
-- `ProtectedRoute` — extend to accept `requireRole?: 'admin' | 'shopkeeper'`.
-
----
-
-## Phase 3 — Claim flow (public)
-
-- On `ShopDetail.tsx`, add a **"Claim this shop"** button (visible only to logged-in users who are not already an owner of it and have no pending claim).
-  - Opens a modal: pre-fills phone from profile, optional note.
-  - Inserts into `shop_claims` (status `pending`). Toast: "Claim submitted, admin will review."
-- If not logged in → button routes to `/auth?next=/shop/<slug>&claim=1` and auto-opens the modal after sign-in.
-
----
-
-## Phase 4 — Admin panel additions
-
-New tab in `AdminDashboard.tsx`: **Owners** (icon: `UserCog`).
-
-Sub-sections:
-
-1. **Pending Claims** queue
-  - List of `shop_claims` with shop name, claimant email/phone, note, submitted date.
-  - Actions: Approve / Reject (with admin notes). Approve creates `shop_owners` row + grants `shopkeeper` role atomically (via a small RPC `approve_shop_claim(claim_id)` `SECURITY DEFINER`).
-2. **Direct Assign**
-  - Pick a shop (searchable) + pick a user (searchable by email) → assign. Same RPC `assign_shop_owner(shop_id, user_id)`.
-3. **Current Owners** table
-  - All `shop_owners` rows with revoke action (also strips `shopkeeper` role if user has zero remaining shops).
-
-Also: surface a pending-claims badge on the Owners tab (like the existing Requests badge).
-
----
-
-## Phase 5 — `/my-shop` dashboard (shopkeeper)
-
-New route `/my-shop`, gated by `requireRole='shopkeeper'` (admins also allowed).
-
-Layout:
-
-- **Shop switcher** (if multiple owned shops) — dropdown at top.
-- **Quick toggle**: Open / Closed (writes `is_open`).
-- **Edit basic info** form: reuses the existing `ShopModal` field set but stripped of admin-only fields (no `is_verified`, no `is_active`, no category linking, no slug). Saves through the same `shops` UPDATE — DB trigger enforces the column whitelist.
-- **Engagement card**: 30-day calls, WhatsApp clicks, total — pulled from `shop_engagement` filtered by shop_id (RLS already enforces visibility).
-- **Empty state**: "You don't own any shops yet — find your shop and click Claim."
-
-Header (`UserMenuDrawer`): show "My Shop" entry when `isShopkeeper || isAdmin`.
-
-Future-ready (built but hidden behind a feature flag, per your "for later" note):
-
-- Stub routes `/my-shop/offers` and `/my-shop/catalog` with "Coming soon" cards. No tables yet — added only when you greenlight.
-
----
-
-## Phase 6 — Docs & memory
-
-- Update `docs/AUTH_WIREUP.md` to reflect the new enum (`admin | shopkeeper | user`), `shop_owners`, `shop_claims`, and remove the "flip the fallback" step (we flip it in this change).
-- Update `DOCUMENT.md` and `V2_DOC_CHANGES.md` (architectural change rule).
-- Update `master_schema.sql`.
-- Add memory: `mem://features/roles-and-ownership` and update the index Core line about "no public auth" to reflect that auth now exists for shopkeepers/admins (still no public reviews/payments).
-
----
-
-## Technical details (for implementer)
+New file `src/components/admin/InboxTab.tsx` — wraps the existing Requests + Owners content as four sub-branches with a horizontally-scrolling sub-tab bar (same look as the current OwnersTab sub-tabs):
 
 ```text
-auth.users
-   │
-   ├── profiles (1:1, autocreated)
-   ├── user_roles (1:N) ──── role ∈ {admin, shopkeeper, user}
-   ├── shop_owners (N:N with shops)
-   └── shop_claims (N:1 to shops, queued)
-
-RLS shape:
-  shops.UPDATE  → has_role(uid,'admin')
-                  OR EXISTS(shop_owners where shop_id=shops.id and user_id=uid)
-  shops.INSERT/DELETE → admin only
-  shop_engagement.SELECT → admin OR owner-of-shop
-  user_roles.ALL → admin only (users can SELECT own)
+Inbox
+ ├─ Listing Requests   (badge: pending shop_requests)
+ ├─ Pending Claims     (badge: pending shop_claims)
+ ├─ Owners             (grouped + reassign)
+ └─ Direct Assign
 ```
 
-Trigger `shops_owner_column_guard` (BEFORE UPDATE): if `auth.uid()` is not admin, raise if any of `is_verified, is_active, slug, category_id, id` changed.
+- Each sub-tab badge shows its own pending count.
+- Default sub-tab is whichever has pending items, otherwise "Owners".
+- Sub-tab state persists in `sessionStorage` so a refresh keeps the user where they were.
 
-RPCs (`SECURITY DEFINER`, admin-checked at top):
+### 2. AdminDashboard wiring
 
-- `approve_shop_claim(claim_id uuid)`
-- `reject_shop_claim(claim_id uuid, notes text)`
-- `assign_shop_owner(shop_id uuid, user_id uuid)`
-- `revoke_shop_owner(shop_id uuid, user_id uuid)` — auto-strips `shopkeeper` role when user owns 0 shops.
+- Remove the separate **Requests** and **Owners** top-level tabs.
+- Add one **Inbox** top-level tab with combined badge `pendingRequests + pendingClaims`.
+- Tab order becomes: Shops · Categories · Analytics · Inbox · Data Quality.
+- Reuse existing `RequestsTab` and the existing `PendingClaims` / `DirectAssign` blocks (extracted from `OwnersTab.tsx` into the new `InboxTab.tsx`).
+
+### 3. Owners view — grouped by user + reassign
+
+Replace the flat (shop, owner) list with a **per-owner card** that lists all shops that user owns:
+
+```text
+┌─────────────────────────────────────────────┐
+│ 👤 Ramesh Patel  · +91 9876543210           │
+│    3 shops                                   │
+│ ─────────────────────────────────────────── │
+│  • Patel Kirana       Main Road  [Reassign][Revoke] │
+│  • Patel Mobile Shop  Bus Stand  [Reassign][Revoke] │
+│  • Patel Cloth Centre Old Bazaar [Reassign][Revoke] │
+└─────────────────────────────────────────────┘
+```
+
+- **Reassign** opens a dialog with the existing user-search input. Picking a new user runs `revoke_shop_owner(shop, oldUser)` then `assign_shop_owner(shop, newUser)` in sequence; toast on success/failure; query invalidation refreshes the list.
+- **Revoke** opens an `AlertDialog` confirmation (no `window.confirm`).
+- Search bar at the top filters owners by name/phone/shop name (in-memory).
+- Empty state: same `Empty` component as today.
+
+### 4. Bug fixes
+
+- `PendingClaims.reject()` — replace `window.prompt` with a small `Dialog` that has a `Textarea` for admin notes + Reject button.
+- `CurrentOwners.revoke()` — replace `window.confirm` with `AlertDialog`.
+
+### 5. Files
+
+```text
+src/components/admin/
+  InboxTab.tsx          NEW — combined tab with 4 sub-branches
+  OwnersTab.tsx         DELETE (logic moved into InboxTab.tsx)
+  RequestsTab.tsx       UNCHANGED (rendered inside InboxTab)
+src/pages/AdminDashboard.tsx
+                        — drop 'requests' + 'owners' tabs, add 'inbox'
+                        — keep stats query (still surfaces pending + claims)
+```
+
+No changes to: database schema, RPCs, RLS, useAuth, MyShop, ClaimShopModal, master_schema.sql.
 
 ---
 
-## Out of scope (intentionally deferred)
+## Technical notes
 
-- Offers and catalog tables/UI (stubbed pages only, per your note).
-- Public user accounts / reviews / payments — still excluded per project scope.
-- Email notifications on claim approve/reject (can add later via edge function).
+- **Reassign atomicity** — done client-side as revoke→assign. Both RPCs are idempotent (`ON CONFLICT DO NOTHING` / safe DELETE), and `revoke_shop_owner` strips `shopkeeper` role only when the user has zero remaining shops, which is exactly what we want.
+- **Grouped query** — fetch `shop_owners` with `shops(name, area)` and `profiles(full_name, phone)` in one call (already done today), then group by `user_id` in memory. Owner counts are small (one per shopkeeper), so no pagination needed.
+- **Sub-tab badges** — reuse the existing `admin-stats` query (already pulls both `pending` requests and `claims`) plus a new lightweight `shop_owners count` for the Owners badge.
+- **Dialogs** — use `@/components/ui/dialog` (for reject notes + reassign picker) and `@/components/ui/alert-dialog` (for revoke confirm). Both already exist.
 
 ---
 
-## Deliverables
+## Out of scope
 
-1. One migration creating enum, tables, function, triggers, RPCs, tightened RLS, and admin-promotion insert.
-2. SQL patch script saved next to it.
-3. Frontend: updated `useAuth`, new `ProtectedRoute` role gating, claim button + modal, Owners admin tab, `/my-shop` dashboard with shop switcher + edit + engagement.
-4. Docs: `AUTH_WIREUP.md`, `DOCUMENT.md`, `V2_DOC_CHANGES.md`, `master_schema.sql`, memory entry, sql patch script of current changes in text form in chat.
+- Backend role/ownership model, RLS, claim flow, MyShop dashboard.
+- Bulk reassign of all of a user's shops at once (can add later if needed).
+- Email notifications on reassign.
 
 Approve to proceed.
