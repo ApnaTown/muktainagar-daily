@@ -83,16 +83,13 @@ function MenuDivider() {
 /* ─── Main component ─────────────────────────────────────────────────── */
 export function UserMenuDrawer() {
   const [open, setOpen] = useState(false);
-  const { user, signOut } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
 
   const displayName  = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Guest User';
   const displayEmail = user?.email || null;
   const initials     = displayName.slice(0, 2).toUpperCase();
-  // Tier detection — admin email check is a lightweight client-side hint only
-  // Real role enforcement always happens server-side (RLS). This just controls UI visibility.
-  const isAdmin = !!user; // any logged-in user can access /admin (protected route handles the rest)
-  const tier: 'guest' | 'member' | 'admin' = !user ? 'guest' : 'member';
+  const tier: 'guest' | 'member' | 'admin' = !user ? 'guest' : isAdmin ? 'admin' : 'member';
 
   const handleSignOut = async () => {
     setOpen(false);
@@ -244,8 +241,8 @@ export function UserMenuDrawer() {
               desc="Report issues or suggest features"
               soon
             />
-            {/* Admin shortcut — navigates to /admin (ProtectedRoute handles access control) */}
-            {user && (
+            {/* Admin shortcut — only shown to actual admins */}
+            {user && isAdmin && (
               <MenuRow
                 icon={<ShieldCheck className="w-4 h-4" />}
                 label="Admin Dashboard"
@@ -269,7 +266,7 @@ export function UserMenuDrawer() {
             ) : (
               <div className="flex gap-2 px-4 py-2">
                 <button
-                  onClick={() => { setOpen(false); navigate('/admin/login'); }}
+                  onClick={() => { setOpen(false); navigate('/auth'); }}
                   className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-95"
                   style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
                 >
@@ -277,7 +274,7 @@ export function UserMenuDrawer() {
                   Sign In
                 </button>
                 <button
-                  onClick={() => { setOpen(false); navigate('/admin/login'); }}
+                  onClick={() => { setOpen(false); navigate('/auth'); }}
                   className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-semibold transition-all active:scale-95"
                   style={{ borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))', background: 'hsl(var(--muted))' }}
                 >

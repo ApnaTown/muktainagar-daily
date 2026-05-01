@@ -12,7 +12,10 @@ import Shops from "./pages/Shops";
 import ShopDetail from "./pages/ShopDetail";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
+import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import { useToast } from "@/hooks/use-toast";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,14 +28,28 @@ const queryClient = new QueryClient({
   },
 });
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+function ProtectedRoute({ children, requireAdmin = false }: { children: React.ReactNode; requireAdmin?: boolean }) {
+  const { user, isAdmin, loading } = useAuth();
+  const { toast } = useToast();
+  const notifiedRef = useRef(false);
+
   if (loading) return (
     <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">
       Loading...
     </div>
   );
-  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (requireAdmin && !isAdmin) {
+    if (!notifiedRef.current) {
+      notifiedRef.current = true;
+      toast({
+        title: 'Admin access required',
+        description: 'You need admin privileges to view that page.',
+        variant: 'destructive',
+      });
+    }
+    return <Navigate to="/" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -89,8 +106,10 @@ const App = () => (
             <Route path="/shops" element={<Shops />} />
             <Route path="/category/:id" element={<CategoryRedirect />} />
             <Route path="/shop/:id" element={<ShopDetail />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
