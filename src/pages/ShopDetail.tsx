@@ -397,7 +397,37 @@ export default function ShopDetail() {
             />
           )}
         </div>
+
+        {/* Claim this shop CTA — only visible if user not already owner & not admin viewing */}
+        {!isOwner && !isAdmin && (
+          <button
+            onClick={() => {
+              if (!user) {
+                navigate(`/auth?next=/shop/${(shop as any).slug || shop.id}&claim=1`);
+              } else {
+                setShowClaim(true);
+              }
+            }}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary font-semibold text-sm hover:bg-primary/10 active:scale-[0.99] transition-all"
+          >
+            <BadgePlus className="w-4 h-4" />
+            Is this your shop? Claim it
+          </button>
+        )}
+        {isOwner && (
+          <button
+            onClick={() => navigate(`/my-shop?id=${shop.id}`)}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-success/10 text-success font-semibold text-sm border border-success/30"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            You own this shop — Manage
+          </button>
+        )}
       </main>
+
+      {showClaim && shop && (
+        <ClaimShopModal shopId={shop.id} shopName={shop.name} onClose={() => setShowClaim(false)} />
+      )}
 
       {/* ── Sticky Bottom Action Bar ── */}
       <div
