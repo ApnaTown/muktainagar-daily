@@ -1,10 +1,12 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSmartBack } from '@/hooks/useSmartBack';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldCheck, Navigation, Sparkles } from 'lucide-react';
+import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldCheck, Navigation, Sparkles, BadgePlus } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
+import { ClaimShopModal } from '@/components/ClaimShopModal';
+import { useAuth } from '@/hooks/useAuth';
 import { formatTime, isShopOpen } from '@/lib/shopUtils';
 import { toast } from 'sonner';
 
@@ -24,6 +26,9 @@ export default function ShopDetail() {
   const navigate = useNavigate();
   const goBack = useSmartBack();
   const [imgError, setImgError] = useState(false);
+  const { user, isAdmin } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [showClaim, setShowClaim] = useState(false);
 
   const { data: shop, isLoading } = useQuery({
     queryKey: ['shop', id],
