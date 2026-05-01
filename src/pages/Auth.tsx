@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useNavigate, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { MapPin, Mail, Lock, User as UserIcon, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -19,8 +19,14 @@ export default function Auth() {
   const { user, loading: authLoading, signIn, signUp, resetPassword } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [params] = useSearchParams();
+  const nextPath = params.get('next');
+  const claimFlag = params.get('claim');
+  const redirectTo = nextPath
+    ? `${nextPath}${claimFlag ? (nextPath.includes('?') ? '&' : '?') + 'claim=1' : ''}`
+    : '/';
 
-  if (!authLoading && user) return <Navigate to="/" replace />;
+  if (!authLoading && user) return <Navigate to={redirectTo} replace />;
 
   const friendlyError = (msg?: string) => {
     if (!msg) return 'Something went wrong. Please try again.';
@@ -41,7 +47,7 @@ export default function Auth() {
         const { error } = await signIn(email, password);
         if (error) { setError(friendlyError(error.message)); return; }
         toast({ title: 'Welcome back!', description: 'Signed in successfully.' });
-        navigate('/');
+        navigate(redirectTo);
       } else if (mode === 'signup') {
         if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
         if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
