@@ -14,6 +14,7 @@ import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
+import MyShop from "./pages/MyShop";
 import NotFound from "./pages/NotFound";
 import { useToast } from "@/hooks/use-toast";
 
@@ -28,8 +29,14 @@ const queryClient = new QueryClient({
   },
 });
 
-function ProtectedRoute({ children, requireAdmin = false }: { children: React.ReactNode; requireAdmin?: boolean }) {
-  const { user, isAdmin, loading } = useAuth();
+function ProtectedRoute({
+  children,
+  requireRole,
+}: {
+  children: React.ReactNode;
+  requireRole?: 'admin' | 'shopkeeper';
+}) {
+  const { user, isAdmin, isShopkeeper, loading } = useAuth();
   const { toast } = useToast();
   const notifiedRef = useRef(false);
 
@@ -39,12 +46,16 @@ function ProtectedRoute({ children, requireAdmin = false }: { children: React.Re
     </div>
   );
   if (!user) return <Navigate to="/auth" replace />;
-  if (requireAdmin && !isAdmin) {
+  const ok =
+    !requireRole ||
+    (requireRole === 'admin' && isAdmin) ||
+    (requireRole === 'shopkeeper' && (isShopkeeper || isAdmin));
+  if (!ok) {
     if (!notifiedRef.current) {
       notifiedRef.current = true;
       toast({
-        title: 'Admin access required',
-        description: 'You need admin privileges to view that page.',
+        title: requireRole === 'admin' ? 'Admin access required' : 'Shop owner access required',
+        description: 'You do not have permission to view that page.',
         variant: 'destructive',
       });
     }
@@ -109,7 +120,8 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute requireRole="admin"><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/my-shop" element={<ProtectedRoute requireRole="shopkeeper"><MyShop /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

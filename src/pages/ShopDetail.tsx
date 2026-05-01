@@ -1,10 +1,12 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSmartBack } from '@/hooks/useSmartBack';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldCheck, Navigation, Sparkles } from 'lucide-react';
+import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldCheck, Navigation, Sparkles, BadgePlus } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
+import { ClaimShopModal } from '@/components/ClaimShopModal';
+import { useAuth } from '@/hooks/useAuth';
 import { formatTime, isShopOpen } from '@/lib/shopUtils';
 import { toast } from 'sonner';
 
@@ -24,6 +26,9 @@ export default function ShopDetail() {
   const navigate = useNavigate();
   const goBack = useSmartBack();
   const [imgError, setImgError] = useState(false);
+  const { user, isAdmin } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [showClaim, setShowClaim] = useState(false);
 
   const { data: shop, isLoading } = useQuery({
     queryKey: ['shop', id],
@@ -61,6 +66,28 @@ export default function ShopDetail() {
       return () => { document.title = 'Muktainagar Daily — Local Business Directory'; };
     }
   }, [shop?.name]);
+
+  // Auto-open claim modal when ?claim=1 (after sign-in deep-link)
+  useEffect(() => {
+    if (shop && user && params.get('claim') === '1') {
+      setShowClaim(true);
+      params.delete('claim');
+      setParams(params, { replace: true });
+    }
+  }, [shop, user, params, setParams]);
+
+  // Is the current user already an owner of this shop?
+  const { data: isOwner } = useQuery({
+    queryKey: ['is-owner', shop?.id, user?.id],
+    enabled: !!shop?.id && !!user?.id,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('shop_owners')
+        .select('id', { count: 'exact', head: true })
+        .eq('shop_id', shop!.id).eq('user_id', user!.id);
+      return (count ?? 0) > 0;
+    },
+  });
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -370,7 +397,37 @@ export default function ShopDetail() {
             />
           )}
         </div>
+
+        {/* Claim this shop CTA — only visible if user not already owner & not admin viewing */}
+        {!isOwner && !isAdmin && (
+          <button
+            onClick={() => {
+              if (!user) {
+                navigate(`/auth?next=/shop/${(shop as any).slug || shop.id}&claim=1`);
+              } else {
+                setShowClaim(true);
+              }
+            }}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary font-semibold text-sm hover:bg-primary/10 active:scale-[0.99] transition-all"
+          >
+            <BadgePlus className="w-4 h-4" />
+            Is this your shop? Claim it
+          </button>
+        )}
+        {isOwner && (
+          <button
+            onClick={() => navigate(`/my-shop?id=${shop.id}`)}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-success/10 text-success font-semibold text-sm border border-success/30"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            You own this shop — Manage
+          </button>
+        )}
       </main>
+
+      {showClaim && shop && (
+        <ClaimShopModal shopId={shop.id} shopName={shop.name} onClose={() => setShowClaim(false)} />
+      )}
 
       {/* ── Sticky Bottom Action Bar ── */}
       <div

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Bookmark, MapPin, Bell, Settings, HelpCircle, LogOut, LogIn, UserPlus, ChevronRight, Sparkles, ShieldCheck } from 'lucide-react';
+import { User, Bookmark, MapPin, Bell, Settings, HelpCircle, LogOut, LogIn, UserPlus, ChevronRight, Sparkles, ShieldCheck, Store } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import {
   Drawer,
@@ -83,7 +83,7 @@ function MenuDivider() {
 /* ─── Main component ─────────────────────────────────────────────────── */
 export function UserMenuDrawer() {
   const [open, setOpen] = useState(false);
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, isShopkeeper, signOut } = useAuth();
   const navigate = useNavigate();
 
   const displayName  = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Guest User';
@@ -241,6 +241,15 @@ export function UserMenuDrawer() {
               desc="Report issues or suggest features"
               soon
             />
+            {/* Shopkeeper shortcut */}
+            {user && (isShopkeeper || isAdmin) && (
+              <MenuRow
+                icon={<Store className="w-4 h-4" />}
+                label="My Shop"
+                desc="Manage your shop listing"
+                onClick={() => { setOpen(false); navigate('/my-shop'); }}
+              />
+            )}
             {/* Admin shortcut — only shown to actual admins */}
             {user && isAdmin && (
               <MenuRow
