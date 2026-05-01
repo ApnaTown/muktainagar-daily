@@ -42,11 +42,21 @@ function PendingClaims() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('shop_claims')
-        .select('id, shop_id, user_id, contact_phone, note, status, created_at, shops(name, phone), profiles(full_name)')
+        .select('id, shop_id, user_id, contact_phone, note, status, created_at, shops(name, phone)')
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return data || [];
+      const rows = data || [];
+      const userIds = Array.from(new Set(rows.map((r: any) => r.user_id)));
+      let profilesById: Record<string, { full_name: string | null }> = {};
+      if (userIds.length) {
+        const { data: profs } = await supabase
+          .from('profiles')
+          .select('id, full_name')
+          .in('id', userIds);
+        (profs || []).forEach((p: any) => { profilesById[p.id] = p; });
+      }
+      return rows.map((r: any) => ({ ...r, profiles: profilesById[r.user_id] || null }));
     },
   });
   const [busy, setBusy] = useState<string | null>(null);
@@ -232,10 +242,20 @@ function CurrentOwners() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('shop_owners')
-        .select('id, shop_id, user_id, assigned_at, shops(name, area), profiles(full_name, phone)')
+        .select('id, shop_id, user_id, assigned_at, shops(name, area)')
         .order('assigned_at', { ascending: false });
       if (error) throw error;
-      return data || [];
+      const rows = data || [];
+      const userIds = Array.from(new Set(rows.map((r: any) => r.user_id)));
+      let profilesById: Record<string, { full_name: string | null; phone: string | null }> = {};
+      if (userIds.length) {
+        const { data: profs } = await supabase
+          .from('profiles')
+          .select('id, full_name, phone')
+          .in('id', userIds);
+        (profs || []).forEach((p: any) => { profilesById[p.id] = p; });
+      }
+      return rows.map((r: any) => ({ ...r, profiles: profilesById[r.user_id] || null }));
     },
   });
 

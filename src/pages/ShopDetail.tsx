@@ -76,6 +76,22 @@ export default function ShopDetail() {
     }
   }, [shop, user, params, setParams]);
 
+  // Is this shop claimed by anyone? (uses SECURITY DEFINER RPC so anon can read)
+  const { data: isClaimed } = useQuery({
+    queryKey: ['shop-claimed', shop?.id],
+    enabled: !!shop?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('shop_is_claimed' as any, { _shop_id: shop!.id });
+      if (!error && typeof data === 'boolean') return data;
+      // Fallback: direct count (works for admins/owners under RLS)
+      const { count } = await supabase
+        .from('shop_owners')
+        .select('id', { count: 'exact', head: true })
+        .eq('shop_id', shop!.id);
+      return (count ?? 0) > 0;
+    },
+  });
+
   // Is the current user already an owner of this shop?
   const { data: isOwner } = useQuery({
     queryKey: ['is-owner', shop?.id, user?.id],
@@ -398,8 +414,8 @@ export default function ShopDetail() {
           )}
         </div>
 
-        {/* Claim this shop CTA — only visible if user not already owner & not admin viewing */}
-        {!isOwner && !isAdmin && (
+        
+        {!isOwner && !isAdmin && !isClaimed && (
           <button
             onClick={() => {
               if (!user) {
@@ -413,6 +429,12 @@ export default function ShopDetail() {
             <BadgePlus className="w-4 h-4" />
             Is this your shop? Claim it
           </button>
+        )}
+        {!isOwner && isClaimed && (
+          <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-success/10 text-success font-semibold text-sm border border-success/30">
+            <ShieldCheck className="w-4 h-4" />
+            This shop has been claimed
+          </div>
         )}
         {isOwner && (
           <button

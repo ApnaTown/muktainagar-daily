@@ -72,3 +72,34 @@ Each RPC checks `has_role(auth.uid(), 'admin')` internally and raises if not adm
 - **Redirect URLs**: add `<your-domain>/reset-password` and `http://localhost:8080/reset-password`.
 - **Confirm email**: leave on for production. Disable for fast local testing.
 - **Password HIBP check**: turn on.
+
+---
+
+## Patch — `shop_is_claimed` helper (2026-05-01)
+
+The public Shop Detail page needs to know whether a shop has any owner so
+it can show a **"This shop has been claimed"** badge and hide the
+"Claim it" button — without exposing rows from the protected
+`shop_owners` table to anonymous visitors.
+
+Run this SQL once in Cloud → SQL editor:
+
+```sql
+CREATE OR REPLACE FUNCTION public.shop_is_claimed(_shop_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.shop_owners WHERE shop_id = _shop_id
+  );
+$$;
+
+GRANT EXECUTE ON FUNCTION public.shop_is_claimed(uuid) TO anon, authenticated;
+```
+
+Until applied, the page falls back to a direct count (visible only to
+admins/owners under existing RLS), so the badge will not appear for
+anonymous visitors. After applying, the badge works for everyone.
