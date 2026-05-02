@@ -440,6 +440,28 @@ CREATE INDEX IF NOT EXISTS idx_shops_address_trgm  ON public.shops USING gin (ad
 -- END OF MASTER SCHEMA
 -- ============================================================================
 -- CHANGE LOG:
+--   2026-05-02 — DB hardening patch:
+--      • Dropped duplicate FK fk_eng_shop on shop_engagement.
+--      • Added FKs from user_roles/shop_owners/shop_claims to public.profiles
+--        (so PostgREST embeds resolve natively — no more fetch-and-merge).
+--      • shop_claims.status: replaced trigger with CHECK constraint.
+--      • Profiles SELECT policy locked down (PII): self/admin/owner-context only.
+--        Added profiles_public view (id, full_name) for safe public reads.
+--      • shops_with_claim view set to security_invoker = on (linter ERROR fix).
+--      • Revoked anon EXECUTE on admin RPCs (assign/revoke/approve/reject + refresh_engagement_stats).
+--      • set_shop_slug: SET search_path = public.
+--      • Backfilled shop_categories from legacy shops.category_id; column marked DEPRECATED.
+--      • categories.created_at added.
+--      • Attached set_updated_at triggers to profiles/shops/categories/shop_requests/shop_claims.
+--      • Indexes: idx_shop_claims_user_created, idx_shop_engagement_shop_created.
+--   2026-05-01/02 — Auth + roles + shopkeeper system:
+--      • app_role enum (admin/shopkeeper/user); user_roles, profiles,
+--        shop_owners, shop_claims tables; has_role, is_shop_owner SECURITY DEFINER.
+--      • assign/revoke owner + approve/reject claim RPCs.
+--      • shops_owner_column_guard trigger blocks non-admins from changing
+--        is_verified/is_active/slug/category_id.
+--      • Claim rate-limit trigger trg_shop_claims_rate_limit.
+--      • shop_is_claimed RPC + shops_with_claim view for "Claimed" badge.
 --   2026-04-28 — Phase A: 13 indexes, 3 FKs, pg_trgm + search_shops RPC,
 --                shop_engagement_stats materialized view + get_trending_shops RPC.
 --   2026-04-09 — Initial master file created from 15 individual migrations.
