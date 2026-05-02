@@ -89,11 +89,27 @@ function PendingClaims() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('shop_claims')
-        .select('id, shop_id, user_id, contact_phone, note, status, created_at, shops(name, phone), profiles(full_name)')
+        .select('id, shop_id, user_id, contact_phone, note, status, created_at')
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return data || [];
+      const rows = data || [];
+      if (!rows.length) return [];
+      const userIds = Array.from(new Set(rows.map((r: any) => r.user_id)));
+      const shopIds = Array.from(new Set(rows.map((r: any) => r.shop_id)));
+      const [{ data: profs }, { data: shops }] = await Promise.all([
+        supabase.from('profiles').select('id, full_name').in('id', userIds),
+        supabase.from('shops').select('id, name, phone').in('id', shopIds),
+      ]);
+      const profilesById: Record<string, any> = {};
+      (profs || []).forEach((p: any) => { profilesById[p.id] = p; });
+      const shopsById: Record<string, any> = {};
+      (shops || []).forEach((s: any) => { shopsById[s.id] = s; });
+      return rows.map((r: any) => ({
+        ...r,
+        profiles: profilesById[r.user_id] || null,
+        shops: shopsById[r.shop_id] || null,
+      }));
     },
   });
   const [busy, setBusy] = useState<string | null>(null);
@@ -330,10 +346,26 @@ function OwnersGrouped() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('shop_owners')
-        .select('id, shop_id, user_id, assigned_at, shops(name, area), profiles(full_name, phone)')
+        .select('id, shop_id, user_id, assigned_at')
         .order('assigned_at', { ascending: false });
       if (error) throw error;
-      return (data || []) as unknown as OwnerRow[];
+      const rows = data || [];
+      if (!rows.length) return [] as OwnerRow[];
+      const userIds = Array.from(new Set(rows.map((r: any) => r.user_id)));
+      const shopIds = Array.from(new Set(rows.map((r: any) => r.shop_id)));
+      const [{ data: profs }, { data: shops }] = await Promise.all([
+        supabase.from('profiles').select('id, full_name, phone').in('id', userIds),
+        supabase.from('shops').select('id, name, area').in('id', shopIds),
+      ]);
+      const profilesById: Record<string, any> = {};
+      (profs || []).forEach((p: any) => { profilesById[p.id] = p; });
+      const shopsById: Record<string, any> = {};
+      (shops || []).forEach((s: any) => { shopsById[s.id] = s; });
+      return rows.map((r: any) => ({
+        ...r,
+        profiles: profilesById[r.user_id] || null,
+        shops: shopsById[r.shop_id] || null,
+      })) as unknown as OwnerRow[];
     },
   });
 
