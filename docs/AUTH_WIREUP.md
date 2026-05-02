@@ -52,7 +52,7 @@ Each RPC checks `has_role(auth.uid(), 'admin')` internally and raises if not adm
 - `shop_engagement` — public insert; admins or owner-of-shop read.
 - `shop_claims` — user inserts own pending claim, reads own; admins read/update all.
 - `user_roles` — user reads own; admins manage all.
-- `profiles` — public read; user updates own.
+- `profiles` — **restricted read** (self / admin / shop-owner-context). Use the `profiles_public` view (id, full_name only) for any anon-safe reads.
 
 ---
 
