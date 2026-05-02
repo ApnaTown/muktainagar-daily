@@ -153,7 +153,7 @@ export default function Home() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [catPage, setCatPage] = useState(1);
+  const [showAllCats, setShowAllCats] = useState(false);
   const CATS_PER_PAGE = 6;
   const [areaSearch, setAreaSearch] = useState('');
 
@@ -264,10 +264,10 @@ export default function Home() {
   );
 
   const visibleCategories = useMemo(
-    () => sortedCategories.slice(0, catPage * CATS_PER_PAGE),
-    [sortedCategories, catPage, CATS_PER_PAGE]
+    () => (showAllCats ? sortedCategories : sortedCategories.slice(0, CATS_PER_PAGE)),
+    [sortedCategories, showAllCats, CATS_PER_PAGE]
   );
-  const hasMoreCats = sortedCategories.length > catPage * CATS_PER_PAGE;
+  const canExpandCats = sortedCategories.length > CATS_PER_PAGE;
 
   const recentShops = useMemo(
     () =>
@@ -671,12 +671,23 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-foreground">Browse by Category</h2>
             </div>
-            <button
-              onClick={() => navigate('/shops')}
-              className="text-xs font-semibold text-primary hover:underline shrink-0 flex items-center gap-0.5"
-            >
-              View all <ChevronRight className="w-3 h-3" />
-            </button>
+            {canExpandCats && (
+              <button
+                onClick={() => {
+                  setShowAllCats((prev) => {
+                    const next = !prev;
+                    if (!next) {
+                      // collapsing — bring section back into view
+                      setTimeout(() => categorySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+                    }
+                    return next;
+                  });
+                }}
+                className="text-xs font-semibold text-primary hover:underline shrink-0 flex items-center gap-0.5"
+              >
+                {showAllCats ? 'Show less' : 'View all'} <ChevronRight className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           {catsLoading ? (
@@ -715,16 +726,6 @@ export default function Home() {
                   );
                 })}
               </div>
-              {hasMoreCats && (
-                <button
-                  onClick={() => setCatPage((p) => p + 1)}
-                  className="w-full mt-3 py-2.5 rounded-xl border font-semibold text-sm transition-all hover:bg-muted/50 active:scale-[0.98] flex items-center justify-center gap-1.5"
-                  style={{ borderColor: 'hsl(var(--border))', color: 'hsl(var(--primary))' }}
-                >
-                  View more ({sortedCategories.length - visibleCategories.length} more)
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              )}
             </>
           )}
         </section>
