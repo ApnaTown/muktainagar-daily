@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldCheck, Navigation, Sparkles, BadgePlus } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { ClaimShopModal } from '@/components/ClaimShopModal';
+import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 import { useAuth } from '@/hooks/useAuth';
 import { formatTime, isShopOpen } from '@/lib/shopUtils';
 import { toast } from 'sonner';
@@ -287,6 +288,9 @@ export default function ShopDetail() {
                     </div>
                   </div>
                 )}
+
+                {/* Claimed chip — sibling to Verified, hover tooltip */}
+                {isClaimed && <ClaimedBadge size="md" />}
               </div>
 
               {/* Clickable category chips */}
@@ -429,12 +433,6 @@ export default function ShopDetail() {
             <BadgePlus className="w-4 h-4" />
             Is this your shop? Claim it
           </button>
-        )}
-        {!isOwner && isClaimed && (
-          <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-success/10 text-success font-semibold text-sm border border-success/30">
-            <ShieldCheck className="w-4 h-4" />
-            This shop has been claimed
-          </div>
         )}
         {isOwner && (
           <button

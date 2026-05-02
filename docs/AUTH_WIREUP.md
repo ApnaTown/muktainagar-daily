@@ -124,3 +124,40 @@ Admins are exempt. For non-admins:
 | 3 claims per user (any shop) | 1h | "Rate limit: please wait a while before submitting more claims." |
 
 `ClaimShopModal` already surfaces `error.message` via toast — no UI change needed.
+
+---
+
+## Patch — `shops_with_claim` view (2026-05-02)
+
+Public shop cards (Home, View All Shops, future discovery sections) need
+to show a small **"Claimed"** chip next to the existing Verified chip
+when a shop has any owner — without exposing rows from the protected
+`shop_owners` table to anonymous visitors.
+
+The frontend now reads list views from `public.shops_with_claim` instead
+of `public.shops`. The view exposes every shops column plus an
+`is_claimed boolean`. Until this view exists the cards simply omit the
+chip (the column reads as undefined and the conditional render skips it).
+
+Run this SQL once in Cloud → SQL editor:
+
+```sql
+CREATE OR REPLACE VIEW public.shops_with_claim AS
+SELECT
+  s.*,
+  EXISTS (SELECT 1 FROM public.shop_owners o WHERE o.shop_id = s.id) AS is_claimed
+FROM public.shops s;
+
+GRANT SELECT ON public.shops_with_claim TO anon, authenticated;
+```
+
+Notes:
+- The view inherits row visibility from `public.shops` (public read on
+  active shops via existing RLS).
+- `EXISTS` runs under the view owner (default `security_invoker = false`),
+  so anon users can read the boolean without `SELECT` rights on
+  `shop_owners`.
+- All write paths (admin/owner mutations) continue to target the base
+  `shops` table — no changes needed.
+- The Shop Detail page keeps using the existing `shop_is_claimed(uuid)`
+  RPC; no change there.

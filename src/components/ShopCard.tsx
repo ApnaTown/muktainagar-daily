@@ -5,6 +5,7 @@ import { formatTime } from '@/lib/shopUtils';
 import { ShopImage } from '@/components/shared/ShopImage';
 import { StatusChip } from '@/components/shared/StatusChip';
 import { haptic } from '@/lib/uxUtils';
+import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 
 interface Shop {
   id: string;
@@ -20,6 +21,7 @@ interface Shop {
   longitude?: number | null;
   address?: string | null;
   image_url?: string | null;
+  is_claimed?: boolean;
   // BUG-07: include is_active on category so the runtime cast has type backing
   shop_categories?: { categories: { name: string; icon: string; is_active?: boolean } | null }[];
   categories?: { name: string; icon: string; is_active?: boolean } | null;
@@ -89,15 +91,20 @@ export function ShopCard({ shop }: { shop: Shop }) {
               <h3 className="font-bold text-foreground text-sm sm:text-base leading-snug truncate min-w-0">{shop.name}</h3>
             </div>
 
-            {/* Verified badge on its own line so it never orphans */}
-            {(shop as any).is_verified && (
-              <span
-                className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full font-semibold leading-none mb-0.5"
-                style={{ background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}
-                title="Verified by Muktainagar Daily"
-              >
-                <ShieldCheck className="w-2.5 h-2.5" /> Verified
-              </span>
+            {/* Verified + Claimed chips on their own row so they never orphan */}
+            {((shop as any).is_verified || shop.is_claimed) && (
+              <div className="flex items-center flex-wrap gap-1 mb-0.5">
+                {(shop as any).is_verified && (
+                  <span
+                    className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full font-semibold leading-none"
+                    style={{ background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}
+                    title="Verified by Muktainagar Daily"
+                  >
+                    <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                  </span>
+                )}
+                {shop.is_claimed && <ClaimedBadge size="sm" />}
+              </div>
             )}
 
             {shop.area && (

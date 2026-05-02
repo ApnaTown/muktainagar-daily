@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isShopOpen } from '@/lib/shopUtils';
 import { RequestListingModal } from '@/components/RequestListingModal';
+import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 import logoIcon from '@/assets/logo-icon.png';
 import {
   Drawer,
@@ -102,14 +103,19 @@ function CompactShopCard({ shop }: { shop: any }) {
             <span className="truncate">{shop.area}</span>
           </p>
         )}
-        {shop.is_verified && (
-          <span
-            className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none w-fit"
-            style={{ background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}
-          >
-            <ShieldCheck className="w-2.5 h-2.5" />
-            Verified
-          </span>
+        {(shop.is_verified || shop.is_claimed) && (
+          <div className="flex items-center flex-wrap gap-1">
+            {shop.is_verified && (
+              <span
+                className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none w-fit"
+                style={{ background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}
+              >
+                <ShieldCheck className="w-2.5 h-2.5" />
+                Verified
+              </span>
+            )}
+            {shop.is_claimed && <ClaimedBadge size="sm" />}
+          </div>
         )}
         <div className="flex gap-1.5 w-full mt-auto pt-1.5">
           {shop.phone && (
@@ -183,10 +189,11 @@ export default function Home() {
     queryKey: ['shops', 'all', ''],
     queryFn: async () => {
       // B1 — slim select: only columns this page renders + the join shape used downstream.
-      const { data, error } = await supabase
-        .from('shops')
+      // Reads from shops_with_claim view to get is_claimed without exposing shop_owners.
+      const { data, error } = await (supabase as any)
+        .from('shops_with_claim')
         .select(
-          'id, name, slug, area, sub_area, address, image_url, phone, whatsapp, opening_time, closing_time, is_open, is_verified, description, keywords, latitude, longitude, created_at, shop_categories(category_id, categories(name, icon, is_active))'
+          'id, name, slug, area, sub_area, address, image_url, phone, whatsapp, opening_time, closing_time, is_open, is_verified, is_claimed, description, keywords, latitude, longitude, created_at, shop_categories(category_id, categories(name, icon, is_active))'
         )
         .eq('is_active', true);
       if (error) throw error;
