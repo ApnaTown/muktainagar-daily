@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, Search, X, Clock, RefreshCw, AlertCircle, SlidersHorizontal, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Search, X, RefreshCw, AlertCircle, SlidersHorizontal, ShieldCheck } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { ShopCard } from '@/components/ShopCard';
 import { isShopOpen } from '@/lib/shopUtils';
@@ -731,10 +731,6 @@ export default function Shops() {
                 Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredShops.length)} of {filteredShops.length} shops
               </p>
             )}
-            <p className="text-center text-xs text-muted-foreground mt-6 flex items-center justify-center gap-1">
-              <Clock className="w-3 h-3" />
-              Open/closed status auto-refreshes every minute
-            </p>
           </>
         )}
       </main>

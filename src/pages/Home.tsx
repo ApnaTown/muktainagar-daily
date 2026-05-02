@@ -677,8 +677,16 @@ export default function Home() {
                   setShowAllCats((prev) => {
                     const next = !prev;
                     if (!next) {
-                      // collapsing — bring section back into view
-                      setTimeout(() => categorySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+                      // collapsing — wait for DOM to shrink (double rAF) then scroll
+                      // section's top into view using absolute coords for accuracy
+                      requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                          const el = categorySectionRef.current;
+                          if (!el) return;
+                          const top = el.getBoundingClientRect().top + window.scrollY - 8;
+                          window.scrollTo({ top, behavior: 'smooth' });
+                        });
+                      });
                     }
                     return next;
                   });
