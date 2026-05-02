@@ -93,6 +93,13 @@ export type Database = {
             referencedRelation: "shops"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "shop_categories_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
         ]
       }
       shop_claims: {
@@ -143,6 +150,13 @@ export type Database = {
             referencedRelation: "shops"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "shop_claims_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
         ]
       }
       shop_engagement: {
@@ -173,10 +187,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "fk_eng_shop"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "shop_engagement_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_engagement_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
             referencedColumns: ["id"]
           },
         ]
@@ -209,6 +237,13 @@ export type Database = {
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_owners_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
             referencedColumns: ["id"]
           },
         ]
@@ -411,10 +446,110 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "fk_eng_shop"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "shop_engagement_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_engagement_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shops_with_claim: {
+        Row: {
+          address: string | null
+          amenities: string[] | null
+          area: string | null
+          category_id: string | null
+          closing_time: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          image_url: string | null
+          is_active: boolean | null
+          is_claimed: boolean | null
+          is_open: boolean | null
+          is_verified: boolean | null
+          keywords: string | null
+          latitude: number | null
+          longitude: number | null
+          name: string | null
+          opening_time: string | null
+          phone: string | null
+          slug: string | null
+          sub_area: string | null
+          updated_at: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          address?: string | null
+          amenities?: string[] | null
+          area?: string | null
+          category_id?: string | null
+          closing_time?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+          is_claimed?: never
+          is_open?: boolean | null
+          is_verified?: boolean | null
+          keywords?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          opening_time?: string | null
+          phone?: string | null
+          slug?: string | null
+          sub_area?: string | null
+          updated_at?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[] | null
+          area?: string | null
+          category_id?: string | null
+          closing_time?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+          is_claimed?: never
+          is_open?: boolean | null
+          is_verified?: boolean | null
+          keywords?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          opening_time?: string | null
+          phone?: string | null
+          slug?: string | null
+          sub_area?: string | null
+          updated_at?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shops_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
             referencedColumns: ["id"]
           },
         ]
