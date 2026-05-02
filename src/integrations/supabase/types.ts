@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       categories: {
         Row: {
+          created_at: string
           icon: string
           id: string
           is_active: boolean
@@ -23,6 +24,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          created_at?: string
           icon?: string
           id?: string
           is_active?: boolean
@@ -30,6 +32,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          created_at?: string
           icon?: string
           id?: string
           is_active?: boolean
@@ -144,6 +147,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "shop_claims_reviewed_profile_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_claims_reviewed_profile_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "shop_claims_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
@@ -155,6 +172,20 @@ export type Database = {
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_claims_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_claims_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
             referencedColumns: ["id"]
           },
         ]
@@ -179,20 +210,6 @@ export type Database = {
           shop_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "fk_eng_shop"
-            columns: ["shop_id"]
-            isOneToOne: false
-            referencedRelation: "shops"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_eng_shop"
-            columns: ["shop_id"]
-            isOneToOne: false
-            referencedRelation: "shops_with_claim"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "shop_engagement_shop_id_fkey"
             columns: ["shop_id"]
@@ -244,6 +261,20 @@ export type Database = {
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_owners_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_owners_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
             referencedColumns: ["id"]
           },
         ]
@@ -425,10 +456,43 @@ export type Database = {
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
+      profiles_public: {
+        Row: {
+          created_at: string | null
+          full_name: string | null
+          id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+        }
+        Relationships: []
+      }
       shop_engagement_stats: {
         Row: {
           calls_30d: number | null
@@ -438,20 +502,6 @@ export type Database = {
           waps_30d: number | null
         }
         Relationships: [
-          {
-            foreignKeyName: "fk_eng_shop"
-            columns: ["shop_id"]
-            isOneToOne: false
-            referencedRelation: "shops"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_eng_shop"
-            columns: ["shop_id"]
-            isOneToOne: false
-            referencedRelation: "shops_with_claim"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "shop_engagement_shop_id_fkey"
             columns: ["shop_id"]
