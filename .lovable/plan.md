@@ -1,92 +1,56 @@
-## Goal
+## Two fixes
 
-1. Combine the **Requests** and **Owners** admin tabs into a single top-level tab called **Inbox** with sub-tab "branches" (Listing Requests, Pending Claims, Owners, Direct Assign).
-2. Improve the owners view so admins can see **shops grouped by owner**, and **reassign** a shop from one user to another in one action (not just revoke + re-add).
-3. Auto-fix two project-rule violations found in `OwnersTab.tsx` (`window.prompt`, `window.confirm`) by replacing them with proper dialogs.
+### 1. Owners / Pending Claims not showing in Admin → Inbox
 
-No database schema changes — uses existing `shop_owners`, `shop_claims`, `shop_requests`, `assign_shop_owner`, `revoke_shop_owner` RPCs.
+**Root cause (verified):** The DB has 1 row in `shop_owners`, but the admin Inbox → Owners tab shows "No shopkeepers assigned yet." The `InboxTab.tsx` queries use PostgREST embedded joins:
+
+```
+.select('id, shop_id, user_id, ..., shops(name, area), profiles(full_name, phone)')
+```
+
+But `shop_owners.user_id` and `shop_claims.user_id`/`shop_id` have **no foreign-key constraints** to `profiles`/`shops`. Without FKs, PostgREST cannot resolve the embed — it either returns the row with `profiles: null` / `shops: null`, or (more likely here) returns an error that React Query swallows into an empty list.
+
+The older `OwnersTab.tsx` works because it does **separate fetches** then merges client-side. `InboxTab` was rewritten to use embeds and broke.
+
+**Fix:** Add the missing foreign keys via migration so the embeds work everywhere (and also fix any future joins). Specifically:
+
+- `shop_owners.user_id` → `profiles.id` (ON DELETE CASCADE)
+- `shop_owners.shop_id` → `shops.id` (ON DELETE CASCADE)
+- `shop_claims.user_id` → `profiles.id` (ON DELETE CASCADE)
+- `shop_claims.shop_id` → `shops.id` (ON DELETE CASCADE)
+
+This is safe — `profiles` is auto-created for every auth user via the existing `handle_new_user` trigger, and every `shop_owners.shop_id` already references a real shop.
+
+**Belt-and-braces frontend fallback:** Update `InboxTab.tsx` `PendingClaims` and `OwnersGrouped` queries to do the same separate-fetch-then-merge pattern as `OwnersTab.tsx`, so even if a future record is missing a profile (e.g. legacy data), rows still render with a fallback name.
+
+### 2. Rate limiting on shop claim submissions
+
+Per project rule, the backend has no rate-limiting primitives, so we'll do a **lightweight DB-level check** inside the `shop_claims` INSERT path, since the user explicitly asked for it.
+
+**Approach:** Add a `BEFORE INSERT` trigger `shop_claims_rate_limit` on `public.shop_claims` that enforces:
+
+- **Per (user, shop):** at most **1 pending** claim at a time, and at most **3 claims total** in the last 24h. If a pending claim exists, raise `'You already have a pending claim for this shop.'`. If 3+ claims in 24h, raise `'Too many claim attempts for this shop. Try again tomorrow.'`.
+- **Per user (global):** at most **3 claim submissions** in the last 1 hour, to prevent fan-out spam across many shops. Raise `'Rate limit: please wait before submitting more claims.'`.
+
+Admins are exempt (`has_role(auth.uid(), 'admin')` short-circuits the trigger), so admin tooling is unaffected.
+
+**Frontend:** `ClaimShopModal.tsx` already toasts `error.message` on insert failure, so the user will see the friendly rate-limit message automatically. No frontend changes required for rate limiting beyond what's there.
 
 ---
 
-## Changes
+## Files to change
 
-### 1. New combined tab: `InboxTab`
+- **New migration** (`supabase/migrations/<timestamp>_owners_fk_and_claim_ratelimit.sql`):
+  - Add 4 FKs listed above (with `IF NOT EXISTS`-style guards via `DO` blocks since Postgres lacks `ADD CONSTRAINT IF NOT EXISTS`).
+  - Create `shop_claims_rate_limit_check()` trigger function + `BEFORE INSERT` trigger.
+- `**src/components/admin/InboxTab.tsx**`: rewrite the `PendingClaims` and `OwnersGrouped` queries to fetch base rows first, then fetch related `profiles` and `shops` via `.in('id', ids)` and merge, mirroring the working `OwnersTab.tsx` pattern. Keep all UI as-is.
+- `**docs/AUTH_WIREUP.md**`: append a short section documenting the rate-limit rules.
+- `**mem/features/roles-and-ownership.md**`: append one line about claim rate limits + that FKs now exist.
+- **SQL patch script** delivered in the response per project rule.
 
-New file `src/components/admin/InboxTab.tsx` — wraps the existing Requests + Owners content as four sub-branches with a horizontally-scrolling sub-tab bar (same look as the current OwnersTab sub-tabs):
+## What is intentionally NOT changed
 
-```text
-Inbox
- ├─ Listing Requests   (badge: pending shop_requests)
- ├─ Pending Claims     (badge: pending shop_claims)
- ├─ Owners             (grouped + reassign)
- └─ Direct Assign
-```
-
-- Each sub-tab badge shows its own pending count.
-- Default sub-tab is whichever has pending items, otherwise "Owners".
-- Sub-tab state persists in `sessionStorage` so a refresh keeps the user where they were.
-
-### 2. AdminDashboard wiring
-
-- Remove the separate **Requests** and **Owners** top-level tabs.
-- Add one **Inbox** top-level tab with combined badge `pendingRequests + pendingClaims`.
-- Tab order becomes: Shops · Categories · Analytics · Inbox · Data Quality.
-- Reuse existing `RequestsTab` and the existing `PendingClaims` / `DirectAssign` blocks (extracted from `OwnersTab.tsx` into the new `InboxTab.tsx`).
-
-### 3. Owners view — grouped by user + reassign
-
-Replace the flat (shop, owner) list with a **per-owner card** that lists all shops that user owns:
-
-```text
-┌─────────────────────────────────────────────┐
-│ 👤 Ramesh Patel  · +91 9876543210           │
-│    3 shops                                   │
-│ ─────────────────────────────────────────── │
-│  • Patel Kirana       Main Road  [Reassign][Revoke] │
-│  • Patel Mobile Shop  Bus Stand  [Reassign][Revoke] │
-│  • Patel Cloth Centre Old Bazaar [Reassign][Revoke] │
-└─────────────────────────────────────────────┘
-```
-
-- **Reassign** opens a dialog with the existing user-search input. Picking a new user runs `revoke_shop_owner(shop, oldUser)` then `assign_shop_owner(shop, newUser)` in sequence; toast on success/failure; query invalidation refreshes the list.
-- **Revoke** opens an `AlertDialog` confirmation (no `window.confirm`).
-- Search bar at the top filters owners by name/phone/shop name (in-memory).
-- Empty state: same `Empty` component as today.
-
-### 4. Bug fixes
-
-- `PendingClaims.reject()` — replace `window.prompt` with a small `Dialog` that has a `Textarea` for admin notes + Reject button.
-- `CurrentOwners.revoke()` — replace `window.confirm` with `AlertDialog`.
-
-### 5. Files
-
-```text
-src/components/admin/
-  InboxTab.tsx          NEW — combined tab with 4 sub-branches
-  OwnersTab.tsx         DELETE (logic moved into InboxTab.tsx)
-  RequestsTab.tsx       UNCHANGED (rendered inside InboxTab)
-src/pages/AdminDashboard.tsx
-                        — drop 'requests' + 'owners' tabs, add 'inbox'
-                        — keep stats query (still surfaces pending + claims)
-```
-
-No changes to: database schema, RPCs, RLS, useAuth, MyShop, ClaimShopModal, master_schema.sql.
-
----
-
-## Technical notes
-
-- **Reassign atomicity** — done client-side as revoke→assign. Both RPCs are idempotent (`ON CONFLICT DO NOTHING` / safe DELETE), and `revoke_shop_owner` strips `shopkeeper` role only when the user has zero remaining shops, which is exactly what we want.
-- **Grouped query** — fetch `shop_owners` with `shops(name, area)` and `profiles(full_name, phone)` in one call (already done today), then group by `user_id` in memory. Owner counts are small (one per shopkeeper), so no pagination needed.
-- **Sub-tab badges** — reuse the existing `admin-stats` query (already pulls both `pending` requests and `claims`) plus a new lightweight `shop_owners count` for the Owners badge.
-- **Dialogs** — use `@/components/ui/dialog` (for reject notes + reassign picker) and `@/components/ui/alert-dialog` (for revoke confirm). Both already exist.
-
----
-
-## Out of scope
-
-- Backend role/ownership model, RLS, claim flow, MyShop dashboard.
-- Bulk reassign of all of a user's shops at once (can add later if needed).
-- Email notifications on reassign.
-
-Approve to proceed.
+- `OwnersTab.tsx` (legacy) — already works, left alone.
+- RLS policies — unchanged; rate limiting is enforced at the trigger layer.
+- `ClaimShopModal.tsx` — error toast already surfaces backend messages.
+- No edge function — keeping it in-DB is simpler, atomic, and avoids new infra.

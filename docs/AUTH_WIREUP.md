@@ -103,3 +103,24 @@ GRANT EXECUTE ON FUNCTION public.shop_is_claimed(uuid) TO anon, authenticated;
 Until applied, the page falls back to a direct count (visible only to
 admins/owners under existing RLS), so the badge will not appear for
 anonymous visitors. After applying, the badge works for everyone.
+
+---
+
+## Patch — Claim rate limits + ownership FKs (2026-05-02)
+
+**FKs added** so admin Owners and Pending Claims joins resolve correctly:
+- `shop_owners.shop_id → shops.id` (CASCADE)
+- `shop_owners.user_id → profiles.id` (CASCADE)
+- `shop_claims.shop_id → shops.id` (CASCADE)
+- `shop_claims.user_id → profiles.id` (CASCADE)
+
+**Anti-spam trigger** `trg_shop_claims_rate_limit` (BEFORE INSERT on `shop_claims`).
+Admins are exempt. For non-admins:
+
+| Limit | Window | Message |
+|---|---|---|
+| 1 pending claim per (user, shop) | — | "You already have a pending claim for this shop." |
+| 3 claims per (user, shop) | 24h | "Too many claim attempts for this shop. Please try again tomorrow." |
+| 3 claims per user (any shop) | 1h | "Rate limit: please wait a while before submitting more claims." |
+
+`ClaimShopModal` already surfaces `error.message` via toast — no UI change needed.
