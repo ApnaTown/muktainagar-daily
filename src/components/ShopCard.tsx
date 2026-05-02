@@ -66,7 +66,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
       {/* Shop image — progressive blur-up via shared component */}
       {shop.image_url && !imgError && (
         <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16/9' }}>
-          <ShopImage src={shop.image_url} alt={shop.name} onError={() => setImgError(true)} />
+          <ShopImage src={shop.image_url} alt={shop.name} targetWidth={400} onError={() => setImgError(true)} />
           {/* Subtle bottom gradient so content below reads clearly */}
           <div
             className="absolute inset-x-0 bottom-0 h-12 pointer-events-none"

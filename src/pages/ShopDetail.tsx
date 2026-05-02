@@ -7,6 +7,7 @@ import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldChec
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { ClaimShopModal } from '@/components/ClaimShopModal';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
+import { ShopImage } from '@/components/shared/ShopImage';
 import { useAuth } from '@/hooks/useAuth';
 import { formatTime, isShopOpen } from '@/lib/shopUtils';
 import { toast } from 'sonner';
@@ -216,11 +217,13 @@ export default function ShopDetail() {
         {shop.image_url && !imgError && (
           <div className="rounded-xl overflow-hidden border border-border shadow-sm relative">
             <div className="relative w-full" style={{ aspectRatio: '16/9' }}>
-              <img
+              <ShopImage
                 src={shop.image_url}
                 alt={shop.name}
-                className="w-full h-full object-cover"
-                loading="lazy"
+                targetWidth={800}
+                quality={75}
+                loading="eager"
+                fetchPriority="high"
                 onError={() => setImgError(true)}
               />
               {/* Bottom gradient for visual depth */}

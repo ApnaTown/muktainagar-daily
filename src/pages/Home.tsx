@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { isShopOpen } from '@/lib/shopUtils';
 import { RequestListingModal } from '@/components/RequestListingModal';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
+import { ShopImage } from '@/components/shared/ShopImage';
 import logoIcon from '@/assets/logo-icon.png';
 import {
   Drawer,
@@ -67,10 +68,10 @@ function CompactShopCard({ shop }: { shop: any }) {
       {/* Image thumbnail if available */}
       {shop.image_url && !imgError ? (
         <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16/9' }}>
-          <img
+          <ShopImage
             src={shop.image_url}
             alt={shop.name}
-            loading="lazy"
+            targetWidth={200}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             onError={() => setImgError(true)}
           />
