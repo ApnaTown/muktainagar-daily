@@ -172,6 +172,8 @@ export default function Home() {
   const navigate = useNavigate();
   const searchRef = useRef<HTMLInputElement>(null);
   const categorySectionRef = useRef<HTMLElement>(null);
+  // Track scroll animation frame so rapid toggles don't stack competing scrolls
+  const scrollRafRef = useRef<number | null>(null);
 
   const { data: categories = [], isLoading: catsLoading } = useQuery({
     queryKey: ['categories'],
@@ -666,7 +668,7 @@ export default function Home() {
         )}
 
         {/* Browse by Category */}
-        <section ref={categorySectionRef}>
+        <section id="category-section" ref={categorySectionRef}>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-foreground">Browse by Category</h2>
@@ -677,14 +679,29 @@ export default function Home() {
                   setShowAllCats((prev) => {
                     const next = !prev;
                     if (!next) {
-                      // collapsing — wait for DOM to shrink (double rAF) then scroll
-                      // section's top into view using absolute coords for accuracy
-                      requestAnimationFrame(() => {
-                        requestAnimationFrame(() => {
+                      // collapsing — debounce: cancel any in-flight scroll request
+                      if (scrollRafRef.current !== null) {
+                        cancelAnimationFrame(scrollRafRef.current);
+                        scrollRafRef.current = null;
+                      }
+                      // wait for DOM to shrink (double rAF) then scroll precisely
+                      scrollRafRef.current = requestAnimationFrame(() => {
+                        scrollRafRef.current = requestAnimationFrame(() => {
+                          scrollRafRef.current = null;
                           const el = categorySectionRef.current;
-                          if (!el) return;
-                          const top = el.getBoundingClientRect().top + window.scrollY - 8;
-                          window.scrollTo({ top, behavior: 'smooth' });
+                          if (el) {
+                            const top = el.getBoundingClientRect().top + window.scrollY - 8;
+                            window.scrollTo({ top, behavior: 'smooth' });
+                          } else {
+                            // fallback: section ref unavailable — locate by id, else top
+                            const fallback = document.getElementById('category-section');
+                            if (fallback) {
+                              const top = fallback.getBoundingClientRect().top + window.scrollY - 8;
+                              window.scrollTo({ top, behavior: 'smooth' });
+                            } else {
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          }
                         });
                       });
                     }
