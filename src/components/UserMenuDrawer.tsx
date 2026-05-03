@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Bookmark, MapPin, Bell, Settings, HelpCircle, LogOut, LogIn, UserPlus, ChevronRight, Sparkles, ShieldCheck, Store } from 'lucide-react';
+import { User, Bookmark, MapPin, Bell, Settings, HelpCircle, LogOut, LogIn, UserPlus, ChevronRight, Sparkles, ShieldCheck, Store, PlusCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import {
   Drawer,
@@ -206,6 +206,16 @@ export function UserMenuDrawer() {
 
           {/* Main menu items */}
           <div className="py-1">
+            <MenuRow
+              icon={<PlusCircle className="w-4 h-4" />}
+              label="List a New Shop"
+              desc="Add your business to the directory"
+              onClick={() => {
+                setOpen(false);
+                if (user) navigate('/?list-shop=1');
+                else navigate('/auth?next=' + encodeURIComponent('/?list-shop=1'));
+              }}
+            />
             <MenuRow
               icon={<Bookmark className="w-4 h-4" />}
               label="Saved Shops"

@@ -1,65 +1,49 @@
-# My-Shop page — bug fixes & authoritative Open/Close toggle
+# Audit findings — "Add New Shop" from profile menu
 
-## Problems found
+## What I found
 
-### 1. Open/Close toggle is silently overridden by opening/closing hours (main bug)
-`getShopStatus()` in `src/lib/shopUtils.ts` ignores the manual `is_open` flag whenever both `opening_time` and `closing_time` are set — it computes status purely from the clock. So when an owner taps "Mark Closed" during business hours (e.g. power cut, lunch break), every public surface (Home cards, Shops list, Shop Detail, StatusChip) still shows the shop as **Open**. Same in reverse: tapping "Mark Open" outside hours has no public effect.
+The user-menu drawer (avatar in the header) does **not** actually contain a "New Shop" / "List your shop" menu row anywhere. I confirmed this both by reading `src/components/UserMenuDrawer.tsx` and by opening the drawer in the live preview — only Saved Shops, My Area, Notifications, Settings, Help, (My Shop / Admin if eligible), Sign in/out are shown.
 
-The owner's toggle currently only changes a DB column that nothing reads.
+Meanwhile in `src/pages/Home.tsx`:
+- `RequestListingModal` is imported.
+- `showRequestModal` state exists.
+- The modal is rendered (`{showRequestModal && <RequestListingModal …/>}`).
+- **No code anywhere calls `setShowRequestModal(true)`** (verified with `rg`).
 
-### 2. Opening/Closing time inputs accept free-text like "9:00 AM"
-`MyShop.tsx` shows `<input placeholder="9:00 AM">` and writes the raw string into a `time` column. The DB expects `HH:MM` (24h). This either errors on save or stores junk that breaks `getShopStatus`. Admin's `ShopModal` uses the proper `TimePickerField` — My-Shop should too.
+So the recent listing/profile reshuffle removed the trigger. Clicking nothing happens because the entry point itself is gone — the user is reading "error after clicking New Shop", which is really "the menu item that should be there is missing / dead". The modal component itself loads fine.
 
-### 3. `image_url` is in form state but never editable and never saved
-Dead field. Either wire it to `ImageCropPicker` (consistent with admin) or remove it.
-
-### 4. Toggle has no optimistic update / rollback
-If the network call fails, UI stays correct only because we update after success — but there's no loading shimmer on the toggle's label and no `aria-pressed`.
-
-### 5. Minor: Verified badge shown but Claimed status (always true on this page) is not.
-
----
+`MyShop`, `RequestListingModal`, and the recent My-Shop bug-fixes (open/close authority, `TimePickerField`, Claimed badge) are otherwise intact and not the source of this issue.
 
 ## Fix plan
 
-### A. Make manual `is_open` authoritative (fixes bug #1)
-Update `getShopStatus()` in `src/lib/shopUtils.ts`:
+### 1. `src/components/UserMenuDrawer.tsx`
+- Add a new `MenuRow` titled **"List a New Shop"** with description "Add your business to the directory" and a `PlusCircle` icon, placed in the first menu group (right under Saved Shops, before "My Area").
+- onClick:
+  - close the drawer
+  - if `user` exists → `navigate('/?list-shop=1')`
+  - else → `navigate('/auth?next=/?list-shop=1')` so guests sign in then land back with the modal open
+- Keep the existing "My Shop" row (for owners) — that's a different flow (manage already-owned shop).
 
-- If `is_open === false` → return **Closed** regardless of hours. Label: `Closed by owner` (or `Closed · opens <time>` if hours exist and we're inside the window, to hint it's a manual close).
-- If `is_open === true` and hours exist:
-  - Inside window → unchanged (`Open · until …` / `Closes in …`).
-  - Outside window → return **Open** with label `Open now` (manual override). No "Closes in" countdown since it's off-schedule.
-- If no hours → unchanged.
+### 2. `src/pages/Home.tsx`
+- Read `useSearchParams()` (already on react-router-dom).
+- On mount / when `list-shop=1` is present, set `showRequestModal(true)` and strip the param from the URL (replace state) so a refresh doesn't reopen it.
+- Update `onClose` of `RequestListingModal` to also clear that param if still present.
 
-This keeps the schedule useful as a default but lets the owner override either direction instantly. All consumers (Home, Shops, ShopDetail, StatusChip, RequestsTab) pick this up automatically.
+This keeps the drawer self-contained (no prop drilling, no new context) and works whether the user is currently on Home, Shops, ShopDetail, or anywhere else.
 
-### B. Fix time inputs in My-Shop (bug #2)
-Replace the two free-text inputs with the existing `TimePickerField` component (already used by admin `ShopModal`). Stores normalized `HH:MM`.
-
-### C. Wire image upload (bug #3)
-Add `ImageCropPicker` for `image_url`, mirroring admin's flow (upload to storage, save URL, delete old file on replace). If out of scope for this pass, **remove** the dead `image_url` from form state to avoid confusion.
-
-### D. Polish toggle (bug #4)
-- Add `aria-pressed={form.is_open}`.
-- Show spinner inside the toggle while `togglingOpen`.
-- On error, toast the message (already done) and don't flip local state (already correct).
-- Tighten copy: `OPEN — accepting customers` / `CLOSED — not accepting right now`.
-
-### E. Add Claimed badge next to Verified (bug #5)
-Reuse `ClaimedBadge` from `src/components/shared/ClaimedBadge.tsx` next to the existing Verified pill.
-
----
-
-## Files to change
-- `src/lib/shopUtils.ts` — authoritative `is_open` logic in `getShopStatus`.
-- `src/pages/MyShop.tsx` — swap to `TimePickerField`, polish toggle, add Claimed badge, decide on image picker.
+### 3. Sanity pass on the modal entry
+- No DB change.
+- No change to `RequestListingModal` itself — it already works (admin RequestsTab consumes its rows).
+- Public anonymous submission stays allowed (current behavior).
 
 ## Out of scope
-- No DB schema change. No RLS change. No changes to admin pages.
-- Public consumers of `getShopStatus` need no edits — they already read its result.
+- No redesign of the drawer.
+- No changes to the request schema, moderation flow, or admin RequestsTab.
+- No changes to MyShop or shopUtils (already fixed in previous turns).
 
 ## QA after change
-1. With hours 9:00–21:00, at 14:00, toggle Closed → Home/Shops/Detail all show Closed.
-2. Toggle Open at 23:00 → all surfaces show Open.
-3. Edit opening/closing via picker → saves as `HH:MM`, status auto-computes when `is_open=true`.
-4. Reload page → state persists.
+1. Logged-out user → open profile drawer → tap **List a New Shop** → lands on `/auth?next=/?list-shop=1`. After sign-in, redirects to Home and the request modal is open.
+2. Logged-in user → tap **List a New Shop** from any page → Home loads with modal open.
+3. Submit a request → success screen → close → URL no longer has `?list-shop=1`.
+4. Refresh Home directly → modal does **not** auto-open.
+5. Existing "My Shop" row still works for owners and is unchanged.

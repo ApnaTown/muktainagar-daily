@@ -1,5 +1,5 @@
-import { useState, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, MapPin, TrendingUp, Store, ShieldCheck, SlidersHorizontal, X, ChevronRight } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { useQuery } from '@tanstack/react-query';
@@ -152,6 +152,18 @@ export default function Home() {
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [showRequestModal, setShowRequestModal] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Open the "List a new shop" modal when arriving with ?list-shop=1
+  // (used by the profile drawer entry and the post-signin redirect).
+  useEffect(() => {
+    if (searchParams.get('list-shop') === '1') {
+      setShowRequestModal(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('list-shop');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [filterOpen, setFilterOpen] = useState(false);
   const [showAllCats, setShowAllCats] = useState(false);
   const CATS_PER_PAGE = 6;
