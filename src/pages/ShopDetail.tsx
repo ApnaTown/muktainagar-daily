@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldCheck, Navigation, Sparkles, BadgePlus } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
+import { BookmarkButton } from '@/components/BookmarkButton';
 import { ClaimShopModal } from '@/components/ClaimShopModal';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 import { ShopImage } from '@/components/shared/ShopImage';
