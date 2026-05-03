@@ -201,13 +201,7 @@ export default function ShopDetail() {
             <ArrowLeft className="w-6 h-6" />
           </button>
           <h1 className="font-bold text-lg leading-tight truncate flex-1">{shop.name}</h1>
-          <button
-            onClick={handleShare}
-            className="p-1.5 hover:bg-primary-foreground/10 rounded-lg transition-colors shrink-0"
-            title="Share this shop"
-          >
-            <Share2 className="w-5 h-5" />
-          </button>
+          <BookmarkButton shopId={shop.id} />
           <UserMenuDrawer />
         </div>
       </header>
