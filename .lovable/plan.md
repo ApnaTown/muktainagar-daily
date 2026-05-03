@@ -1,49 +1,51 @@
-# Audit findings — "Add New Shop" from profile menu
+## Goal
+Make the "List a New Shop" entry point reliably (re)open the RequestListingModal, and keep the URL clean so `?list-shop=1` never gets stuck.
 
-## What I found
-
-The user-menu drawer (avatar in the header) does **not** actually contain a "New Shop" / "List your shop" menu row anywhere. I confirmed this both by reading `src/components/UserMenuDrawer.tsx` and by opening the drawer in the live preview — only Saved Shops, My Area, Notifications, Settings, Help, (My Shop / Admin if eligible), Sign in/out are shown.
-
-Meanwhile in `src/pages/Home.tsx`:
-- `RequestListingModal` is imported.
-- `showRequestModal` state exists.
-- The modal is rendered (`{showRequestModal && <RequestListingModal …/>}`).
-- **No code anywhere calls `setShowRequestModal(true)`** (verified with `rg`).
-
-So the recent listing/profile reshuffle removed the trigger. Clicking nothing happens because the entry point itself is gone — the user is reading "error after clicking New Shop", which is really "the menu item that should be there is missing / dead". The modal component itself loads fine.
-
-`MyShop`, `RequestListingModal`, and the recent My-Shop bug-fixes (open/close authority, `TimePickerField`, Claimed badge) are otherwise intact and not the source of this issue.
-
-## Fix plan
+## Changes
 
 ### 1. `src/components/UserMenuDrawer.tsx`
-- Add a new `MenuRow` titled **"List a New Shop"** with description "Add your business to the directory" and a `PlusCircle` icon, placed in the first menu group (right under Saved Shops, before "My Area").
-- onClick:
-  - close the drawer
-  - if `user` exists → `navigate('/?list-shop=1')`
-  - else → `navigate('/auth?next=/?list-shop=1')` so guests sign in then land back with the modal open
-- Keep the existing "My Shop" row (for owners) — that's a different flow (manage already-owned shop).
+The drawer currently calls `navigate('/?list-shop=1')`. If the user is already on `/` with that param still in the URL (edge case), React Router treats it as a no-op and the Home effect doesn't re-fire.
+
+Fix: dispatch a custom event after navigation so Home can re-open the modal even when the URL doesn't change.
+
+- On click of "List a New Shop" (logged-in branch):
+  - `navigate('/?list-shop=1')`
+  - then `window.dispatchEvent(new CustomEvent('open-list-shop-modal'))`
+- Guest branch unchanged (auth → `/?list-shop=1`).
 
 ### 2. `src/pages/Home.tsx`
-- Read `useSearchParams()` (already on react-router-dom).
-- On mount / when `list-shop=1` is present, set `showRequestModal(true)` and strip the param from the URL (replace state) so a refresh doesn't reopen it.
-- Update `onClose` of `RequestListingModal` to also clear that param if still present.
+Two adjustments to the existing `useEffect`/modal block:
 
-This keeps the drawer self-contained (no prop drilling, no new context) and works whether the user is currently on Home, Shops, ShopDetail, or anywhere else.
+a) **Listen for the custom event** so a click from the drawer always re-opens the modal, regardless of URL state:
+```ts
+useEffect(() => {
+  const handler = () => setShowRequestModal(true);
+  window.addEventListener('open-list-shop-modal', handler);
+  return () => window.removeEventListener('open-list-shop-modal', handler);
+}, []);
+```
 
-### 3. Sanity pass on the modal entry
-- No DB change.
-- No change to `RequestListingModal` itself — it already works (admin RequestsTab consumes its rows).
-- Public anonymous submission stays allowed (current behavior).
+b) **Clear `list-shop` on modal close** as well (in addition to the existing on-mount strip), so closing the modal always cleans the URL:
+```tsx
+<RequestListingModal
+  onClose={() => {
+    setShowRequestModal(false);
+    if (searchParams.get('list-shop')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('list-shop');
+      setSearchParams(next, { replace: true });
+    }
+  }}
+/>
+```
+
+The existing effect that opens the modal on `?list-shop=1` and immediately strips the param stays — that handles the post-signin / cross-page navigation case.
+
+## Result
+- Tap "List a New Shop" from anywhere → modal opens every time (event + URL param both work).
+- URL is cleaned immediately when the modal opens.
+- Closing the modal also strips any leftover `list-shop` param.
+- Refreshing Home never auto-reopens the modal.
 
 ## Out of scope
-- No redesign of the drawer.
-- No changes to the request schema, moderation flow, or admin RequestsTab.
-- No changes to MyShop or shopUtils (already fixed in previous turns).
-
-## QA after change
-1. Logged-out user → open profile drawer → tap **List a New Shop** → lands on `/auth?next=/?list-shop=1`. After sign-in, redirects to Home and the request modal is open.
-2. Logged-in user → tap **List a New Shop** from any page → Home loads with modal open.
-3. Submit a request → success screen → close → URL no longer has `?list-shop=1`.
-4. Refresh Home directly → modal does **not** auto-open.
-5. Existing "My Shop" row still works for owners and is unchanged.
+No DB, no schema, no changes to `RequestListingModal` itself, no changes to "My Shop" row.

@@ -212,8 +212,13 @@ export function UserMenuDrawer() {
               desc="Add your business to the directory"
               onClick={() => {
                 setOpen(false);
-                if (user) navigate('/?list-shop=1');
-                else navigate('/auth?next=' + encodeURIComponent('/?list-shop=1'));
+                if (user) {
+                  navigate('/?list-shop=1');
+                  // Ensure the modal opens even if we were already on '/?list-shop=1'
+                  setTimeout(() => window.dispatchEvent(new CustomEvent('open-list-shop-modal')), 0);
+                } else {
+                  navigate('/auth?next=' + encodeURIComponent('/?list-shop=1'));
+                }
               }}
             />
             <MenuRow

@@ -164,6 +164,13 @@ export default function Home() {
       setSearchParams(next, { replace: true });
     }
   }, [searchParams, setSearchParams]);
+
+  // Allow the profile drawer to (re)open the modal even when URL doesn't change.
+  useEffect(() => {
+    const handler = () => setShowRequestModal(true);
+    window.addEventListener('open-list-shop-modal', handler);
+    return () => window.removeEventListener('open-list-shop-modal', handler);
+  }, []);
   const [filterOpen, setFilterOpen] = useState(false);
   const [showAllCats, setShowAllCats] = useState(false);
   const CATS_PER_PAGE = 6;
@@ -788,7 +795,14 @@ export default function Home() {
       </footer>
 
       {showRequestModal && (
-        <RequestListingModal onClose={() => setShowRequestModal(false)} />
+        <RequestListingModal onClose={() => {
+          setShowRequestModal(false);
+          if (searchParams.get('list-shop')) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('list-shop');
+            setSearchParams(next, { replace: true });
+          }
+        }} />
       )}
 
       {/* Filter Bottom Sheet */}
