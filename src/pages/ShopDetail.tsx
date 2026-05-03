@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Phone, MessageCircle, ArrowLeft, MapPin, Clock, Tag, Share2, ShieldCheck, Navigation, Sparkles, BadgePlus } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
+import { BookmarkButton } from '@/components/BookmarkButton';
 import { ClaimShopModal } from '@/components/ClaimShopModal';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 import { ShopImage } from '@/components/shared/ShopImage';
@@ -200,13 +201,7 @@ export default function ShopDetail() {
             <ArrowLeft className="w-6 h-6" />
           </button>
           <h1 className="font-bold text-lg leading-tight truncate flex-1">{shop.name}</h1>
-          <button
-            onClick={handleShare}
-            className="p-1.5 hover:bg-primary-foreground/10 rounded-lg transition-colors shrink-0"
-            title="Share this shop"
-          >
-            <Share2 className="w-5 h-5" />
-          </button>
+          <BookmarkButton shopId={shop.id} />
           <UserMenuDrawer />
         </div>
       </header>
