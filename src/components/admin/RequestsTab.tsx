@@ -13,6 +13,7 @@ import {
 import { formatTime, normalizePhone } from '@/lib/shopUtils';
 import { extractStoragePath } from './adminHelpers';
 import { renameShopImage } from '@/lib/storageNaming';
+import { optimizedImage, optimizedSrcSet } from '@/lib/uxUtils';
 import { downloadCsv } from '@/lib/csvUtils';
 
 type RequestStatus = 'pending' | 'approved' | 'rejected';
@@ -338,7 +339,14 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
 
             <div className="p-6 space-y-3 overflow-y-auto flex-1">
               {viewRequest.image_url && (
-                <img src={viewRequest.image_url} alt="Shop" className="w-full h-40 object-cover rounded-xl border border-border mb-2" />
+                <img
+                  src={optimizedImage(viewRequest.image_url, { width: 600 }) || viewRequest.image_url}
+                  srcSet={optimizedSrcSet(viewRequest.image_url, 600)}
+                  alt="Shop"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-40 object-cover rounded-xl border border-border mb-2"
+                />
               )}
               {[
                 { label: 'Phone', value: viewRequest.phone },
