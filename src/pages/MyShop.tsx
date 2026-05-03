@@ -5,6 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power } from 'lucide-react';
 import { toast } from 'sonner';
+import { TimePickerField } from '@/components/shared/TimePickerField';
+import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 
 const inputCls =
   'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm';
@@ -110,7 +112,6 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     opening_time: shop.opening_time || '',
     closing_time: shop.closing_time || '',
     is_open: shop.is_open ?? true,
-    image_url: shop.image_url || '',
   });
   const [saving, setSaving] = useState(false);
   const [togglingOpen, setTogglingOpen] = useState(false);
@@ -153,16 +154,20 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
 
   return (
     <div className="bg-card rounded-2xl border border-border p-4 space-y-4 mb-4">
-      {shop.is_verified && (
-        <div className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-semibold w-fit">
-          <ShieldCheck className="w-3.5 h-3.5" /> Verified shop
-        </div>
-      )}
+      <div className="flex items-center gap-2 flex-wrap">
+        {shop.is_verified && (
+          <div className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5" /> Verified shop
+          </div>
+        )}
+        <ClaimedBadge size="md" />
+      </div>
 
-      {/* Quick open toggle */}
+      {/* Quick open toggle — owner override, takes priority over scheduled hours */}
       <button
         onClick={quickToggleOpen}
         disabled={togglingOpen}
+        aria-pressed={form.is_open}
         className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 font-bold text-sm transition-all ${
           form.is_open
             ? 'bg-success/10 border-success/40 text-success'
@@ -170,11 +175,15 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
         } disabled:opacity-50`}
       >
         <span className="flex items-center gap-2">
-          <Power className="w-4 h-4" />
-          {form.is_open ? 'OPEN — accepting customers' : 'CLOSED'}
+          {togglingOpen ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
+          {form.is_open ? 'OPEN — accepting customers' : 'CLOSED — not accepting right now'}
         </span>
         <span className="text-[11px] font-semibold opacity-80">Tap to toggle</span>
       </button>
+
+      <p className="text-[11px] text-muted-foreground -mt-2">
+        This toggle overrides your scheduled hours below. Use it for breaks, holidays or unexpected closures.
+      </p>
 
       <Field label="Shop name *">
         <input value={form.name} onChange={(e) => set('name', e.target.value)} className={inputCls} />
@@ -200,12 +209,18 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
         <input value={form.address} onChange={(e) => set('address', e.target.value)} className={inputCls} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Opening (e.g. 9:00 AM)">
-          <input value={form.opening_time} onChange={(e) => set('opening_time', e.target.value)} placeholder="9:00 AM" className={inputCls} />
-        </Field>
-        <Field label="Closing (e.g. 9:00 PM)">
-          <input value={form.closing_time} onChange={(e) => set('closing_time', e.target.value)} placeholder="9:00 PM" className={inputCls} />
-        </Field>
+        <TimePickerField
+          label="Opening time"
+          optional
+          value={form.opening_time}
+          onChange={(v) => set('opening_time', v)}
+        />
+        <TimePickerField
+          label="Closing time"
+          optional
+          value={form.closing_time}
+          onChange={(v) => set('closing_time', v)}
+        />
       </div>
 
       <p className="text-[11px] text-muted-foreground">

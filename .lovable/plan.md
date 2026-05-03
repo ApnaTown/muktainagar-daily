@@ -1,88 +1,65 @@
-## Goal
+# My-Shop page — bug fixes & authoritative Open/Close toggle
 
-1. Remove the **Share** button from the Shop Detail header.
-2. Add a **Bookmark** (save) button in its place — left of the profile avatar.
-3. Implement a full **Saved Shops** system so users can bookmark shops and view them from the profile drawer → "Saved Shops".
+## Problems found
 
-The bottom action-bar "Share" button stays (only the header share is removed, as requested). Existing UI design, colors, and patterns are preserved.
+### 1. Open/Close toggle is silently overridden by opening/closing hours (main bug)
+`getShopStatus()` in `src/lib/shopUtils.ts` ignores the manual `is_open` flag whenever both `opening_time` and `closing_time` are set — it computes status purely from the clock. So when an owner taps "Mark Closed" during business hours (e.g. power cut, lunch break), every public surface (Home cards, Shops list, Shop Detail, StatusChip) still shows the shop as **Open**. Same in reverse: tapping "Mark Open" outside hours has no public effect.
 
----
+The owner's toggle currently only changes a DB column that nothing reads.
 
-## Database changes
+### 2. Opening/Closing time inputs accept free-text like "9:00 AM"
+`MyShop.tsx` shows `<input placeholder="9:00 AM">` and writes the raw string into a `time` column. The DB expects `HH:MM` (24h). This either errors on save or stores junk that breaks `getShopStatus`. Admin's `ShopModal` uses the proper `TimePickerField` — My-Shop should too.
 
-New table `public.shop_bookmarks`:
+### 3. `image_url` is in form state but never editable and never saved
+Dead field. Either wire it to `ImageCropPicker` (consistent with admin) or remove it.
 
-```sql
-CREATE TABLE public.shop_bookmarks (
-  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  shop_id    uuid NOT NULL REFERENCES public.shops(id) ON DELETE CASCADE,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (user_id, shop_id)
-);
+### 4. Toggle has no optimistic update / rollback
+If the network call fails, UI stays correct only because we update after success — but there's no loading shimmer on the toggle's label and no `aria-pressed`.
 
-CREATE INDEX idx_shop_bookmarks_user_created
-  ON public.shop_bookmarks (user_id, created_at DESC);
-
-ALTER TABLE public.shop_bookmarks ENABLE ROW LEVEL SECURITY;
-```
-
-RLS policies (own-rows-only; admins can read for support):
-
-- `SELECT` — `user_id = auth.uid() OR has_role(auth.uid(),'admin')`
-- `INSERT` — `user_id = auth.uid()`
-- `DELETE` — `user_id = auth.uid()`
-- No `UPDATE` policy (rows are immutable; toggling = insert/delete).
-
-Master schema (`supabase/master_schema.sql`) gets the new table appended with a change-log entry.
+### 5. Minor: Verified badge shown but Claimed status (always true on this page) is not.
 
 ---
 
-## Frontend changes
+## Fix plan
 
-### 1. `src/pages/ShopDetail.tsx`
-- Remove the header `<button>` calling `handleShare` and its `Share2` icon.
-- Insert a new `<BookmarkButton shopId={shop.id} />` in the same slot (left of `<UserMenuDrawer />`).
-- Keep the bottom action-bar Share button untouched.
-- Keep `handleShare` (still used by bottom bar).
+### A. Make manual `is_open` authoritative (fixes bug #1)
+Update `getShopStatus()` in `src/lib/shopUtils.ts`:
 
-### 2. New `src/components/BookmarkButton.tsx`
-- Props: `{ shopId: string; variant?: 'header' | 'inline' }`.
-- Reads current bookmark state via React Query (`['bookmark', shopId, user?.id]`).
-- If user not signed in → tapping shows a toast "Sign in to save shops" and routes to `/auth?redirect=<current path>`.
-- If signed in → toggles row in `shop_bookmarks` (insert / delete by composite key), invalidates `['bookmark', …]` and `['saved-shops', user.id]`. Filled `Bookmark` icon when saved, outline when not. Haptic feedback via existing `haptic('press')`.
+- If `is_open === false` → return **Closed** regardless of hours. Label: `Closed by owner` (or `Closed · opens <time>` if hours exist and we're inside the window, to hint it's a manual close).
+- If `is_open === true` and hours exist:
+  - Inside window → unchanged (`Open · until …` / `Closes in …`).
+  - Outside window → return **Open** with label `Open now` (manual override). No "Closes in" countdown since it's off-schedule.
+- If no hours → unchanged.
 
-### 3. New `src/pages/SavedShops.tsx`
-- Route `/saved-shops` (auth-required; if no user, redirect to `/auth?redirect=/saved-shops`).
-- Query: join `shop_bookmarks` → `shops` (active only) with embedded `shop_categories(categories(...))`, ordered by `created_at desc`.
-- Renders header (back arrow + title) plus a list of existing `<ShopCard />` components for full UI consistency.
-- Empty state: friendly message + CTA back to `/shops`.
+This keeps the schedule useful as a default but lets the owner override either direction instantly. All consumers (Home, Shops, ShopDetail, StatusChip, RequestsTab) pick this up automatically.
 
-### 4. `src/components/UserMenuDrawer.tsx`
-- "Saved Shops" row: drop the `soon` flag and wire `onClick` to navigate to `/saved-shops`. Only shown to signed-in users (existing guest CTA already handles others).
+### B. Fix time inputs in My-Shop (bug #2)
+Replace the two free-text inputs with the existing `TimePickerField` component (already used by admin `ShopModal`). Stores normalized `HH:MM`.
 
-### 5. `src/App.tsx`
-- Register the new `/saved-shops` route lazily, matching the current routing pattern.
+### C. Wire image upload (bug #3)
+Add `ImageCropPicker` for `image_url`, mirroring admin's flow (upload to storage, save URL, delete old file on replace). If out of scope for this pass, **remove** the dead `image_url` from form state to avoid confusion.
 
-### 6. (Optional, low-risk) `src/components/ShopCard.tsx`
-- Add a small bookmark toggle in the top-right of cards on `/saved-shops` only. *Skipped by default* to keep this change minimal — can be added later.
+### D. Polish toggle (bug #4)
+- Add `aria-pressed={form.is_open}`.
+- Show spinner inside the toggle while `togglingOpen`.
+- On error, toast the message (already done) and don't flip local state (already correct).
+- Tighten copy: `OPEN — accepting customers` / `CLOSED — not accepting right now`.
 
----
-
-## Files touched
-
-- **Migration:** `supabase/migrations/<ts>_shop_bookmarks.sql` (new)
-- **Schema doc:** `supabase/master_schema.sql` (append + changelog)
-- **New:** `src/components/BookmarkButton.tsx`, `src/pages/SavedShops.tsx`
-- **Edited:** `src/pages/ShopDetail.tsx`, `src/components/UserMenuDrawer.tsx`, `src/App.tsx`
-- **Memory:** add `mem://features/bookmarks` and reference it in `mem://index.md`
-- **Docs:** `DOCUMENT.md` + `V2_DOC_CHANGES.md` updated with the new feature
+### E. Add Claimed badge next to Verified (bug #5)
+Reuse `ClaimedBadge` from `src/components/shared/ClaimedBadge.tsx` next to the existing Verified pill.
 
 ---
 
-## Constraints honored
+## Files to change
+- `src/lib/shopUtils.ts` — authoritative `is_open` logic in `getShopStatus`.
+- `src/pages/MyShop.tsx` — swap to `TimePickerField`, polish toggle, add Claimed badge, decide on image picker.
 
-- No redesign of existing UI — only swap header icon and add one new page.
-- Bookmark data is private per user (RLS enforced).
-- Auth-gated with friendly fallback (no anonymous bookmarks).
-- Reuses existing `ShopCard`, `useAuth`, React Query patterns, and toast system.
+## Out of scope
+- No DB schema change. No RLS change. No changes to admin pages.
+- Public consumers of `getShopStatus` need no edits — they already read its result.
+
+## QA after change
+1. With hours 9:00–21:00, at 14:00, toggle Closed → Home/Shops/Detail all show Closed.
+2. Toggle Open at 23:00 → all surfaces show Open.
+3. Edit opening/closing via picker → saves as `HH:MM`, status auto-computes when `is_open=true`.
+4. Reload page → state persists.
