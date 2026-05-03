@@ -15,6 +15,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import MyShop from "./pages/MyShop";
+import SavedShops from "./pages/SavedShops";
 import NotFound from "./pages/NotFound";
 import { useToast } from "@/hooks/use-toast";
 
