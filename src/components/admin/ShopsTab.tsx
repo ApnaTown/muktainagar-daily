@@ -2,14 +2,25 @@ import { useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  Plus, Pencil, Trash2, Eye, EyeOff, Search, Filter, Loader2, ShieldCheck, ShieldOff, Upload, Download, ExternalLink, Zap,
+  Plus, Pencil, Trash2, Eye, EyeOff, Search, Filter, Loader2, ShieldCheck, ShieldOff,
+  Upload, Download, ExternalLink, Zap, MoreHorizontal, Phone as PhoneIcon, ImageOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { downloadCsv } from '@/lib/csvUtils';
+import { QuickFilters } from './_shared/QuickFilters';
+import { AdminFab } from './_shared/AdminFab';
+import { EmptyState } from './_shared/EmptyState';
+import { ConfirmTapButton } from './_shared/ConfirmTapButton';
+import { optimizedImage } from '@/lib/uxUtils';
+
+type QuickFilter = 'all' | 'active' | 'hidden' | 'verified' | 'unverified' | 'noimage';
 
 interface ShopsTabProps {
   onEdit: (shop: any) => void;
@@ -21,6 +32,7 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
   const qc = useQueryClient();
   const [searchText, setSearchText] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [quick, setQuick] = useState<QuickFilter>('all');
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const { data: shops = [], isLoading } = useQuery({
@@ -47,6 +59,11 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
 
   const filtered = useMemo(() => {
     let result = shops as any[];
+    if (quick === 'active') result = result.filter((s) => s.is_active);
+    else if (quick === 'hidden') result = result.filter((s) => !s.is_active);
+    else if (quick === 'verified') result = result.filter((s) => s.is_verified);
+    else if (quick === 'unverified') result = result.filter((s) => !s.is_verified);
+    else if (quick === 'noimage') result = result.filter((s) => !s.image_url);
     if (searchText.trim()) {
       const q = searchText.toLowerCase();
       const qDigits = q.replace(/\D/g, '');
@@ -66,7 +83,7 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
       );
     }
     return result;
-  }, [shops, searchText, categoryFilter]);
+  }, [shops, searchText, categoryFilter, quick]);
 
   const toggleActive = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
@@ -135,62 +152,119 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <h2 className="text-xl font-bold text-foreground">Shops ({filtered.length}/{shops.length})</h2>
-        <div className="flex flex-wrap gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Search name, area, phone, address..."
-              className="pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring w-44"
-            />
-          </div>
-          {allCategories.length > 0 && (
-            <div className="relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring appearance-none w-40 cursor-pointer"
-              >
-                <option value="">All Categories</option>
-                {allCategories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          <button onClick={onImport} className="flex items-center gap-2 bg-card border border-border text-foreground px-4 py-2 rounded-lg font-semibold text-sm hover:bg-muted transition-colors shrink-0">
-            <Upload className="w-4 h-4" />
-            <span className="hidden sm:inline">Import CSV</span>
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="text-lg sm:text-xl font-bold text-foreground">
+          Shops <span className="text-muted-foreground font-medium text-sm">({filtered.length}/{shops.length})</span>
+        </h2>
+        <div className="hidden md:flex flex-wrap gap-2">
+          <button onClick={onImport} className="flex items-center gap-2 bg-card border border-border text-foreground px-3 py-2 rounded-lg font-semibold text-sm hover:bg-muted">
+            <Upload className="w-4 h-4" /> Import
           </button>
-          <button onClick={exportCsv} className="flex items-center gap-2 bg-card border border-border text-foreground px-4 py-2 rounded-lg font-semibold text-sm hover:bg-muted transition-colors shrink-0">
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export CSV</span>
+          <button onClick={exportCsv} className="flex items-center gap-2 bg-card border border-border text-foreground px-3 py-2 rounded-lg font-semibold text-sm hover:bg-muted">
+            <Download className="w-4 h-4" /> Export
           </button>
-          <button onClick={onSpeedAdd} className="flex items-center gap-2 bg-secondary text-secondary-foreground px-4 py-2 rounded-lg font-semibold text-sm hover:bg-secondary/90 shrink-0">
-            <Zap className="w-4 h-4" />
-            <span className="hidden sm:inline">Speed Add</span>
+          <button onClick={onSpeedAdd} className="flex items-center gap-2 bg-secondary text-secondary-foreground px-3 py-2 rounded-lg font-semibold text-sm hover:bg-secondary/90">
+            <Zap className="w-4 h-4" /> Speed Add
           </button>
-          <button onClick={() => onEdit({})} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg font-semibold text-sm hover:bg-primary/90 shrink-0">
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Add Shop</span>
+          <button onClick={() => onEdit({})} className="flex items-center gap-2 bg-primary text-primary-foreground px-3 py-2 rounded-lg font-semibold text-sm hover:bg-primary/90">
+            <Plus className="w-4 h-4" /> Add Shop
           </button>
         </div>
+
+        {/* Mobile overflow */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button aria-label="More actions" className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg bg-card border border-border">
+              <MoreHorizontal className="w-5 h-5 text-foreground" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={onSpeedAdd}><Zap className="w-4 h-4 mr-2" /> Speed Add</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onImport}><Upload className="w-4 h-4 mr-2" /> Import CSV</DropdownMenuItem>
+            <DropdownMenuItem onClick={exportCsv}><Download className="w-4 h-4 mr-2" /> Export CSV</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Search + filter */}
+      <div className="flex gap-2 mb-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+          <input
+            type="text"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Search name, area, phone…"
+            className="w-full pl-9 pr-3 h-10 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+        {allCategories.length > 0 && (
+          <div className="relative">
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="pl-9 pr-2 h-10 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring appearance-none cursor-pointer max-w-[140px]"
+            >
+              <option value="">All cats</option>
+              {allCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Quick filter chips */}
+      <div className="mb-3">
+        <QuickFilters<QuickFilter>
+          value={quick}
+          onChange={setQuick}
+          options={[
+            { value: 'all', label: 'All', count: shops.length },
+            { value: 'active', label: 'Active' },
+            { value: 'hidden', label: 'Hidden' },
+            { value: 'verified', label: 'Verified' },
+            { value: 'unverified', label: 'Unverified' },
+            { value: 'noimage', label: 'No image' },
+          ]}
+        />
       </div>
 
       {isLoading ? (
         <div className="space-y-2">
-          {[1, 2, 3].map((i) => <div key={i} className="bg-card rounded-xl p-4 border border-border skeleton-shimmer h-16" />)}
+          {[1, 2, 3, 4].map((i) => <div key={i} className="bg-card rounded-xl border border-border skeleton-shimmer h-20" />)}
         </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<Search className="w-6 h-6" />}
+          title={searchText || categoryFilter || quick !== 'all' ? 'No shops match current filters' : 'No shops yet'}
+          hint={searchText || categoryFilter || quick !== 'all' ? 'Try clearing filters.' : 'Add your first shop to get started.'}
+          cta={!searchText && !categoryFilter && quick === 'all' ? { label: 'Add Shop', onClick: () => onEdit({}) } : undefined}
+        />
       ) : (
-        <div className="bg-card rounded-xl border border-border overflow-hidden">
-          <div className="overflow-x-auto">
+        <>
+          {/* Mobile: card list */}
+          <div className="md:hidden space-y-2">
+            {filtered.map((shop: any) => (
+              <ShopMobileCard
+                key={shop.id}
+                shop={shop}
+                onEdit={() => onEdit(shop)}
+                onDelete={() => setDeleteTarget({ id: shop.id, name: shop.name })}
+                onToggleActive={() => toggleActive.mutate({ id: shop.id, is_active: !shop.is_active })}
+                onToggleVerified={() => toggleVerified.mutate({ id: shop.id, is_verified: !shop.is_verified })}
+              />
+            ))}
+          </div>
+
+          {/* Desktop: table */}
+          <div className="hidden md:block bg-card rounded-xl border border-border overflow-hidden">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="bg-muted/60 border-b border-border">
                   <th className="text-left px-4 py-3 font-semibold text-foreground">Shop</th>
                   <th className="text-left px-4 py-3 font-semibold text-foreground hidden sm:table-cell">Categories</th>
@@ -210,7 +284,11 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
                           {shop.name}
                           {shop.is_verified && <span title="Verified"><ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" /></span>}
                         </div>
-                        {shop.phone && <div className="text-xs text-muted-foreground">{shop.phone}</div>}
+                        {shop.phone && (
+                          <a href={`tel:${shop.phone}`} className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1 mt-0.5">
+                            <PhoneIcon className="w-3 h-3" /> {shop.phone}
+                          </a>
+                        )}
                       </td>
                       <td className="px-4 py-3 hidden sm:table-cell">
                         <div className="flex flex-wrap gap-1">
@@ -224,8 +302,11 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
                       </td>
                       <td className="px-4 py-3 text-muted-foreground hidden md:table-cell text-sm">{shop.area || '—'}</td>
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => toggleActive.mutate({ id: shop.id, is_active: !shop.is_active })}
+                        <ConfirmTapButton
+                          onConfirm={() => toggleActive.mutate({ id: shop.id, is_active: !shop.is_active })}
+                          title={shop.is_active ? 'Hide from public' : 'Make public'}
+                          confirmClassName="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-secondary text-secondary-foreground"
+                          confirmLabel="Tap to confirm"
                           className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
                             shop.is_active
                               ? 'bg-success/10 text-success border border-success/30'
@@ -233,12 +314,14 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
                           }`}
                         >
                           {shop.is_active ? <><Eye className="w-3 h-3" /> Active</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
-                        </button>
+                        </ConfirmTapButton>
                       </td>
                       <td className="px-4 py-3 hidden lg:table-cell">
-                        <button
-                          onClick={() => toggleVerified.mutate({ id: shop.id, is_verified: !shop.is_verified })}
+                        <ConfirmTapButton
+                          onConfirm={() => toggleVerified.mutate({ id: shop.id, is_verified: !shop.is_verified })}
                           title={shop.is_verified ? 'Click to unverify' : 'Click to verify'}
+                          confirmClassName="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-secondary text-secondary-foreground"
+                          confirmLabel="Tap to confirm"
                           className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
                             shop.is_verified
                               ? 'bg-primary/10 text-primary border border-primary/30'
@@ -248,11 +331,11 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
                           {shop.is_verified
                             ? <><ShieldCheck className="w-3 h-3" /> Verified</>
                             : <><ShieldOff className="w-3 h-3" /> Unverified</>}
-                        </button>
+                        </ConfirmTapButton>
                       </td>
                       <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                          <a
+                          <a aria-label="Preview public page"
                             href={`/shop/${shop.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -261,10 +344,10 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
                           >
                             <ExternalLink className="w-4 h-4" />
                           </a>
-                          <button onClick={() => onEdit(shop)} className="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors">
+                          <button aria-label="Edit shop" onClick={() => onEdit(shop)} className="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors">
                             <Pencil className="w-4 h-4" />
                           </button>
-                          <button onClick={() => setDeleteTarget({ id: shop.id, name: shop.name })} className="p-1.5 text-destructive hover:bg-destructive/10 rounded-lg transition-colors">
+                          <button aria-label="Delete shop" onClick={() => setDeleteTarget({ id: shop.id, name: shop.name })} className="p-1.5 text-destructive hover:bg-destructive/10 rounded-lg transition-colors">
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
@@ -272,18 +355,14 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
                     </tr>
                   );
                 })}
-                {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="text-center py-10 text-muted-foreground">
-                      {searchText || categoryFilter ? 'No shops match current filters' : 'No shops yet. Add your first shop!'}
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </>
       )}
+
+      <AdminFab onClick={() => onEdit({})} icon={<Plus className="w-5 h-5" />} label="Add Shop" />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
@@ -305,6 +384,106 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+/* ─── Mobile card ──────────────────────────────────────────────── */
+function ShopMobileCard({
+  shop, onEdit, onDelete, onToggleActive, onToggleVerified,
+}: {
+  shop: any;
+  onEdit: () => void;
+  onDelete: () => void;
+  onToggleActive: () => void;
+  onToggleVerified: () => void;
+}) {
+  const cats = shop.shop_categories?.map((sc: any) => sc.categories).filter(Boolean) || [];
+  const thumb = optimizedImage(shop.image_url, { width: 96 });
+  return (
+    <div className="bg-card rounded-xl border border-border p-3 flex gap-3">
+      <div className="w-16 h-16 shrink-0 rounded-lg bg-muted overflow-hidden flex items-center justify-center">
+        {thumb ? (
+          <img src={thumb} alt={shop.name} loading="lazy" className="w-full h-full object-cover" />
+        ) : (
+          <ImageOff className="w-5 h-5 text-muted-foreground" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-semibold text-foreground truncate flex items-center gap-1">
+              {shop.name}
+              {shop.is_verified && <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />}
+            </p>
+            {shop.area && <p className="text-[11px] text-muted-foreground truncate">{shop.area}</p>}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button aria-label="Shop actions" className="-mr-1 -mt-1 p-1.5 rounded-lg hover:bg-muted">
+                <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={onEdit}><Pencil className="w-4 h-4 mr-2" /> Edit</DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href={`/shop/${shop.id}`} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="w-4 h-4 mr-2" /> Preview
+                </a>
+              </DropdownMenuItem>
+              {shop.phone && (
+                <DropdownMenuItem asChild>
+                  <a href={`tel:${shop.phone}`}>
+                    <PhoneIcon className="w-4 h-4 mr-2" /> Call
+                  </a>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
+                <Trash2 className="w-4 h-4 mr-2" /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {cats.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {cats.slice(0, 2).map((c: any, i: number) => (
+              <span key={i} className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-primary/10 text-primary">
+                {c.icon} {c.name}
+              </span>
+            ))}
+            {cats.length > 2 && <span className="text-[10px] text-muted-foreground">+{cats.length - 2}</span>}
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 mt-2">
+          <ConfirmTapButton
+            onConfirm={onToggleActive}
+            confirmClassName="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold bg-secondary text-secondary-foreground"
+            confirmLabel="Confirm"
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold ${
+              shop.is_active
+                ? 'bg-success/10 text-success border border-success/30'
+                : 'bg-muted text-muted-foreground border border-border'
+            }`}
+          >
+            {shop.is_active ? <><Eye className="w-3 h-3" /> Active</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
+          </ConfirmTapButton>
+          <ConfirmTapButton
+            onConfirm={onToggleVerified}
+            confirmClassName="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold bg-secondary text-secondary-foreground"
+            confirmLabel="Confirm"
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold ${
+              shop.is_verified
+                ? 'bg-primary/10 text-primary border border-primary/30'
+                : 'bg-muted text-muted-foreground border border-border'
+            }`}
+          >
+            {shop.is_verified ? <><ShieldCheck className="w-3 h-3" /> Verified</> : <><ShieldOff className="w-3 h-3" /> Unverified</>}
+          </ConfirmTapButton>
+        </div>
+      </div>
     </div>
   );
 }

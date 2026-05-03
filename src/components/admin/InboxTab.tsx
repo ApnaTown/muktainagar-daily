@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { RequestsTab } from './RequestsTab';
+import { EmptyState } from './_shared/EmptyState';
+import { ConfirmTapButton } from './_shared/ConfirmTapButton';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
@@ -41,15 +43,15 @@ export function InboxTab({ pendingRequests, pendingClaims, onShopCreated }: Inbo
 
   return (
     <div>
-      <div className="flex gap-2 mb-4 overflow-x-auto pb-1 scrollbar-none">
+      <div className="flex gap-2 mb-4 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4">
         <SubBtn active={branch==='requests'} onClick={() => setBranch('requests')}
-          icon={<Mail className="w-3.5 h-3.5" />} label="Listing Requests" badge={pendingRequests} />
+          icon={<Mail className="w-3.5 h-3.5" />} label="Requests" badge={pendingRequests} />
         <SubBtn active={branch==='claims'} onClick={() => setBranch('claims')}
-          icon={<InboxIcon className="w-3.5 h-3.5" />} label="Pending Claims" badge={pendingClaims} />
+          icon={<InboxIcon className="w-3.5 h-3.5" />} label="Claims" badge={pendingClaims} />
         <SubBtn active={branch==='owners'} onClick={() => setBranch('owners')}
           icon={<Users className="w-3.5 h-3.5" />} label="Owners" />
         <SubBtn active={branch==='assign'} onClick={() => setBranch('assign')}
-          icon={<Plus className="w-3.5 h-3.5" />} label="Direct Assign" />
+          icon={<Plus className="w-3.5 h-3.5" />} label="Assign" />
       </div>
 
       {branch === 'requests' && <RequestsTab onShopCreated={onShopCreated} />}
@@ -144,7 +146,13 @@ function PendingClaims() {
   }
 
   if (isLoading) return <Loading />;
-  if (!data?.length) return <Empty>No pending claims.</Empty>;
+  if (!data?.length) return (
+    <EmptyState
+      icon={<InboxIcon className="w-6 h-6" />}
+      title="No pending claims"
+      hint="When shopkeepers request to claim a listing, they appear here."
+    />
+  );
 
   return (
     <>
@@ -166,12 +174,17 @@ function PendingClaims() {
                 {c.note && <p className="text-xs text-foreground mt-1.5 italic">"{c.note}"</p>}
               </div>
               <div className="flex flex-col gap-1.5 shrink-0">
-                <button onClick={() => approve(c.id)} disabled={busy===c.id}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-success/15 text-success text-xs font-bold disabled:opacity-50">
+                <ConfirmTapButton
+                  onConfirm={() => approve(c.id)}
+                  className="flex items-center gap-1 px-3 py-2 min-h-[36px] rounded-lg bg-success/15 text-success text-xs font-bold disabled:opacity-50"
+                  confirmClassName="flex items-center gap-1 px-3 py-2 min-h-[36px] rounded-lg bg-success text-success-foreground text-xs font-bold"
+                  confirmLabel={<><Check className="w-3.5 h-3.5" /> Confirm</>}
+                  title="Approve claim"
+                >
                   <Check className="w-3.5 h-3.5" /> Approve
-                </button>
+                </ConfirmTapButton>
                 <button onClick={() => { setRejectFor(c.id); setRejectNotes(''); }} disabled={busy===c.id}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-bold disabled:opacity-50">
+                  className="flex items-center gap-1 px-3 py-2 min-h-[36px] rounded-lg bg-destructive/10 text-destructive text-xs font-bold disabled:opacity-50">
                   <X className="w-3.5 h-3.5" /> Reject
                 </button>
               </div>
@@ -415,7 +428,13 @@ function OwnersGrouped() {
   }
 
   if (isLoading) return <Loading />;
-  if (!data?.length) return <Empty>No shopkeepers assigned yet.</Empty>;
+  if (!data?.length) return (
+    <EmptyState
+      icon={<UserCog className="w-6 h-6" />}
+      title="No shopkeepers assigned yet"
+      hint="Approve a claim or use Direct Assign to link an owner to a shop."
+    />
+  );
 
   return (
     <>
@@ -427,7 +446,10 @@ function OwnersGrouped() {
       </div>
 
       {groups.length === 0 ? (
-        <Empty>No owners match "{q}".</Empty>
+        <EmptyState
+          icon={<Search className="w-6 h-6" />}
+          title={`No owners match "${q}"`}
+        />
       ) : (
         <div className="space-y-3">
           {groups.map((g) => {

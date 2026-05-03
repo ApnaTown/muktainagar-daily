@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench } from 'lucide-react';
+import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical } from 'lucide-react';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 
 import { ShopsTab } from '@/components/admin/ShopsTab';
 import { CategoriesTab } from '@/components/admin/CategoriesTab';
@@ -16,6 +19,7 @@ import { CsvImportModal } from '@/components/admin/CsvImportModal';
 import { SpeedShopModal } from '@/components/admin/SpeedShopModal';
 
 type Tab = 'shops' | 'categories' | 'analytics' | 'inbox' | 'quality';
+const INBOX_BRANCH_KEY = 'admin-inbox-branch';
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState<Tab>('shops');
@@ -52,44 +56,80 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-muted">
       {/* Top Bar */}
-      <header className="bg-primary text-primary-foreground px-4 py-3 flex items-center justify-between gap-2 shadow-md">
+      <header className="sticky top-0 z-30 bg-primary text-primary-foreground px-4 py-3 flex items-center justify-between gap-2 shadow-md">
         <div className="flex items-center gap-2 min-w-0">
           <MapPin className="w-5 h-5 shrink-0" />
           <span className="font-bold text-base sm:text-lg truncate">Muktainagar Admin</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {/* Desktop actions */}
           <button
             onClick={() => navigate('/')}
-            className="flex items-center gap-1.5 bg-primary-foreground/10 hover:bg-primary-foreground/20 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors"
+            className="hidden sm:flex items-center gap-1.5 bg-primary-foreground/10 hover:bg-primary-foreground/20 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors"
           >
             <Home className="w-4 h-4" />
-            <span className="hidden sm:inline">Client Site</span>
+            <span>Client Site</span>
           </button>
-          <span className="text-xs text-primary-foreground/70 hidden xl:block truncate max-w-[160px]">{user?.email}</span>
+          <span className="text-xs text-primary-foreground/70 hidden xl:block truncate max-w-[200px]">{user?.email}</span>
           <button
             onClick={handleSignOut}
-            className="flex items-center gap-1.5 bg-primary-foreground/10 hover:bg-primary-foreground/20 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors"
+            className="hidden sm:flex items-center gap-1.5 bg-primary-foreground/10 hover:bg-primary-foreground/20 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors"
           >
             <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <span>Sign Out</span>
           </button>
+
+          {/* Mobile overflow */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                aria-label="Admin menu"
+                className="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20"
+              >
+                <MoreVertical className="w-5 h-5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {user?.email && (
+                <>
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground truncate">{user.email}</div>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem onClick={() => navigate('/')}>
+                <Home className="w-4 h-4 mr-2" /> Client Site
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
+                <LogOut className="w-4 h-4 mr-2" /> Sign Out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
       <div className="max-w-5xl mx-auto px-4 py-4">
         {/* Stats Bar */}
         {stats && (
-          <div className="grid grid-cols-2 min-[480px]:grid-cols-3 sm:grid-cols-5 gap-3 mb-5">
-            <StatCard label="Total Shops" value={stats.total} icon="🏪" />
-            <StatCard label="Active" value={stats.active} icon="✅" />
-            <StatCard label="Verified" value={stats.verified} icon="🛡️" />
-            <StatCard label="Categories" value={stats.cats} icon="🏷️" />
-            <StatCard label="Pending" value={stats.pending} icon="📬" highlight={stats.pending > 0} />
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3 mb-5">
+            <StatCard label="Total" value={stats.total} icon="🏪" onClick={() => setTab('shops')} />
+            <StatCard label="Active" value={stats.active} icon="✅" onClick={() => setTab('shops')} />
+            <StatCard label="Verified" value={stats.verified} icon="🛡️" onClick={() => setTab('shops')} />
+            <StatCard label="Categories" value={stats.cats} icon="🏷️" onClick={() => setTab('categories')} />
+            <StatCard
+              label="Requests" value={stats.pending} icon="📬"
+              highlight={stats.pending > 0}
+              onClick={() => { sessionStorage.setItem(INBOX_BRANCH_KEY, 'requests'); setTab('inbox'); }}
+            />
+            <StatCard
+              label="Claims" value={stats.claims} icon="🔑"
+              highlight={stats.claims > 0}
+              onClick={() => { sessionStorage.setItem(INBOX_BRANCH_KEY, 'claims'); setTab('inbox'); }}
+            />
           </div>
         )}
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="sticky top-[56px] z-20 -mx-4 px-4 py-2 bg-muted/95 backdrop-blur supports-[backdrop-filter]:bg-muted/80 mb-3 flex gap-2 overflow-x-auto scrollbar-none">
           <TabButton active={tab === 'shops'} onClick={() => setTab('shops')} icon={<Store className="w-4 h-4" />} label="Shops" />
           <TabButton active={tab === 'categories'} onClick={() => setTab('categories')} icon={<Tag className="w-4 h-4" />} label="Categories" />
           <TabButton active={tab === 'analytics'} onClick={() => setTab('analytics')} icon={<BarChart2 className="w-4 h-4" />} label="Analytics" />
@@ -113,7 +153,7 @@ export default function AdminDashboard() {
         )}
         {tab === 'categories' && <CategoriesTab onEdit={(cat) => setCategoryForm(cat)} />}
         {tab === 'analytics' && <AnalyticsTab />}
-        {tab === 'inbox' && (
+          {tab === 'inbox' && (
           <InboxTab
             pendingRequests={stats?.pending ?? 0}
             pendingClaims={stats?.claims ?? 0}
@@ -176,18 +216,24 @@ export default function AdminDashboard() {
   );
 }
 
-function StatCard({ label, value, icon, highlight }: { label: string; value: number; icon: string; highlight?: boolean }) {
+function StatCard({ label, value, icon, highlight, onClick }: { label: string; value: number; icon: string; highlight?: boolean; onClick?: () => void }) {
+  const Tag: any = onClick ? 'button' : 'div';
   return (
-    <div className={`bg-card rounded-xl border px-2 py-3 text-center ${highlight ? 'border-secondary/60' : 'border-border'}`}>
-      <div className="text-xl mb-0.5">{icon}</div>
+    <Tag
+      onClick={onClick}
+      className={`bg-card rounded-xl border px-2 py-3 text-center transition-all ${
+        highlight ? 'border-secondary/60 ring-1 ring-secondary/20' : 'border-border'
+      } ${onClick ? 'hover:border-primary/40 hover:shadow-sm active:scale-[0.98] cursor-pointer' : ''}`}
+    >
+      <div className="text-lg sm:text-xl mb-0.5">{icon}</div>
       <div
-        className={`text-lg sm:text-xl font-bold leading-tight ${highlight ? '' : 'text-foreground'}`}
+        className={`text-base sm:text-xl font-bold leading-tight ${highlight ? '' : 'text-foreground'}`}
         style={highlight ? { color: 'hsl(var(--secondary))' } : undefined}
       >
         {value}
       </div>
       <div className="text-[10px] sm:text-xs text-muted-foreground leading-tight mt-0.5 truncate">{label}</div>
-    </div>
+    </Tag>
   );
 }
 
