@@ -139,19 +139,28 @@ export default function AdminDashboard() {
               <Download className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-foreground leading-tight">Master Export</div>
+              <div className="text-sm font-semibold text-foreground leading-tight">Master Export / Import</div>
               <div className="text-[11px] text-muted-foreground leading-snug truncate">
-                One CSV with shops, categories, requests, claims & image URLs
+                Backup or restore shops, categories, requests, claims & images
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowMasterExport(true)}
-            className="shrink-0 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 active:scale-95 transition flex items-center gap-1.5"
-          >
-            <Download className="w-3.5 h-3.5" /> Export
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowMasterImport(true)}
+              className="px-3 py-2 rounded-lg border bg-background text-foreground text-xs font-semibold hover:bg-muted active:scale-95 transition flex items-center gap-1.5"
+            >
+              <Upload className="w-3.5 h-3.5" /> Import
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMasterExport(true)}
+              className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 active:scale-95 transition flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" /> Export
+            </button>
+          </div>
         </div>
 
 
