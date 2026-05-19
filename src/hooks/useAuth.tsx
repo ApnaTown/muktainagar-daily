@@ -45,10 +45,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(true);
 
   // Defer role fetch to avoid auth-listener deadlocks.
   const fetchRoles = (userId: string | undefined) => {
-    if (!userId) { setRoles([]); return; }
+    if (!userId) { setRoles([]); setRolesLoading(false); return; }
+    setRolesLoading(true);
     setTimeout(async () => {
       try {
         const { data, error } = await supabase
@@ -60,6 +62,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setRoles(list.length ? list : ['user']);
       } catch {
         setRoles(['user']);
+      } finally {
+        setRolesLoading(false);
       }
     }, 0);
   };
