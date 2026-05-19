@@ -37,7 +37,30 @@
     <meta name="twitter:image" content="https://muktainagar-daily.lovable.app/og-image.png">
 </head>
   <body>
+    <style>
+      /* Match app background to prevent white flash before CSS/JS load */
+      html, body { background: hsl(45 30% 97%); margin: 0; }
+      #root { min-height: 100vh; }
+      /* Splash shown until React mounts, then removed by main.tsx */
+      #initial-splash {
+        position: fixed; inset: 0; display: flex; align-items: center;
+        justify-content: center; background: hsl(45 30% 97%); z-index: 9999;
+        transition: opacity .25s ease;
+      }
+      #initial-splash .dot {
+        width: 36px; height: 36px; border-radius: 50%;
+        background: hsl(214 85% 40%); opacity: .85;
+        animation: splash-pulse 1.1s ease-in-out infinite;
+      }
+      @keyframes splash-pulse {
+        0%,100% { transform: scale(.85); opacity: .55; }
+        50%     { transform: scale(1.05); opacity: 1; }
+      }
+      .app-fade-in { animation: app-fade .25s ease-out both; }
+      @keyframes app-fade { from { opacity: 0; } to { opacity: 1; } }
+    </style>
     <div id="root"></div>
+    <div id="initial-splash"><div class="dot" aria-hidden="true"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

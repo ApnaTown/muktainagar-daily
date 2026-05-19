@@ -2,4 +2,14 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(<App />);
+const rootEl = document.getElementById("root")!;
+rootEl.classList.add("app-fade-in");
+createRoot(rootEl).render(<App />);
+
+// Remove the splash once React has rendered the first frame.
+requestAnimationFrame(() => {
+  const splash = document.getElementById("initial-splash");
+  if (!splash) return;
+  splash.style.opacity = "0";
+  window.setTimeout(() => splash.remove(), 260);
+});

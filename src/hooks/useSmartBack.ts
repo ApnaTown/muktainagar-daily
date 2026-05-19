@@ -37,17 +37,42 @@ export function useSmartBack() {
 
   return useCallback(
     (fallback: string) => {
+      const here = location.pathname + location.search;
       const hasFlag = sessionStorage.getItem(FLAG) === '1';
       const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-      if (hasFlag || idx > 0) {
-        navigate(-1);
-        return;
-      }
-      const here = location.pathname + location.search;
+
+      // Detect page reload — after a refresh, browser back may not move
+      // (especially inside preview iframes / deep-link entries). Prefer the
+      // stored previous in-app route or fallback in that case.
+      const navEntry = (typeof performance !== 'undefined'
+        ? (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
+        : undefined);
+      const wasReloaded = navEntry?.type === 'reload';
+
       const prev = sessionStorage.getItem(PREV_ROUTE_KEY);
       const prevIsUsable = prev && prev !== here && isValidAppRoute(prev);
-      const target = prevIsUsable ? prev! : fallback;
-      navigate(target, { replace: true });
+
+      if (wasReloaded) {
+        navigate(prevIsUsable ? prev! : fallback, { replace: true });
+        return;
+      }
+
+      if (hasFlag || idx > 0) {
+        // Guard against navigate(-1) being a no-op (e.g. deep-link single
+        // history entry inside an iframe): if URL hasn't changed shortly
+        // after, fall back to a known route.
+        const before = window.location.pathname + window.location.search;
+        navigate(-1);
+        window.setTimeout(() => {
+          const after = window.location.pathname + window.location.search;
+          if (after === before) {
+            navigate(prevIsUsable ? prev! : fallback, { replace: true });
+          }
+        }, 120);
+        return;
+      }
+
+      navigate(prevIsUsable ? prev! : fallback, { replace: true });
     },
     [navigate, location.pathname, location.search],
   );
