@@ -12,6 +12,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isShopkeeper: boolean;
   loading: boolean;
+  rolesLoading: boolean;
   signIn:         (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp:         (email: string, password: string, fullName?: string) => Promise<{ error: Error | null }>;
   resetPassword:  (email: string) => Promise<{ error: Error | null }>;
@@ -28,6 +29,7 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   isShopkeeper: false,
   loading: true,
+  rolesLoading: true,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null }),
   resetPassword: async () => ({ error: null }),
@@ -43,10 +45,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(true);
 
   // Defer role fetch to avoid auth-listener deadlocks.
   const fetchRoles = (userId: string | undefined) => {
-    if (!userId) { setRoles([]); return; }
+    if (!userId) { setRoles([]); setRolesLoading(false); return; }
+    setRolesLoading(true);
     setTimeout(async () => {
       try {
         const { data, error } = await supabase
@@ -58,6 +62,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setRoles(list.length ? list : ['user']);
       } catch {
         setRoles(['user']);
+      } finally {
+        setRolesLoading(false);
       }
     }, 0);
   };
@@ -127,7 +133,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <AuthContext.Provider
       value={{
-        user, session, role, roles, isAdmin, isShopkeeper, loading,
+        user, session, role, roles, isAdmin, isShopkeeper, loading, rolesLoading,
         signIn, signUp, resetPassword, updatePassword, signOut, refreshRoles,
       }}
     >
