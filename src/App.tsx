@@ -37,11 +37,11 @@ function ProtectedRoute({
   children: React.ReactNode;
   requireRole?: 'admin' | 'shopkeeper';
 }) {
-  const { user, isAdmin, isShopkeeper, loading } = useAuth();
+  const { user, isAdmin, isShopkeeper, loading, rolesLoading } = useAuth();
   const { toast } = useToast();
   const notifiedRef = useRef(false);
 
-  if (loading) return (
+  if (loading || (user && requireRole && rolesLoading)) return (
     <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">
       Loading...
     </div>
