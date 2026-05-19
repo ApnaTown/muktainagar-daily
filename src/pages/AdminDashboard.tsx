@@ -249,6 +249,17 @@ export default function AdminDashboard() {
         />
       )}
       <MasterExportModal open={showMasterExport} onClose={() => setShowMasterExport(false)} />
+      {showMasterImport && (
+        <MasterImportModal
+          onClose={() => setShowMasterImport(false)}
+          onDone={() => {
+            qc.invalidateQueries({ queryKey: ['admin-shops'] });
+            qc.invalidateQueries({ queryKey: ['admin-categories'] });
+            qc.invalidateQueries({ queryKey: ['admin-stats'] });
+            qc.invalidateQueries({ queryKey: ['shops'] });
+          }}
+        />
+      )}
     </div>
   );
 }
