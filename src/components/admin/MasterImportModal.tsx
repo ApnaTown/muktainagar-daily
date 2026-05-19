@@ -71,10 +71,9 @@ async function importDataset(table: string, rows: Record<string, string>[], upse
   const CHUNK = 200;
   for (let i = 0; i < payload.length; i += CHUNK) {
     const slice = payload.slice(i, i + CHUNK);
-    const q = upsert
-      ? supabase.from(table as any).upsert(slice, { onConflict: 'id', ignoreDuplicates: false })
-      : supabase.from(table as any).insert(slice);
-    const { error, count } = await q.select('*', { count: 'exact', head: false } as any);
+    const { error } = upsert
+      ? await supabase.from(table as any).upsert(slice, { onConflict: 'id', ignoreDuplicates: false })
+      : await supabase.from(table as any).insert(slice);
     if (error) {
       // Fall back to per-row so partial success still works
       for (const one of slice) {
@@ -84,7 +83,7 @@ async function importDataset(table: string, rows: Record<string, string>[], upse
         if (r.error) errors++; else inserted++;
       }
     } else {
-      inserted += count ?? slice.length;
+      inserted += slice.length;
     }
   }
   return { inserted, errors };
