@@ -29,6 +29,7 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   isShopkeeper: false,
   loading: true,
+  rolesLoading: true,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null }),
   resetPassword: async () => ({ error: null }),
