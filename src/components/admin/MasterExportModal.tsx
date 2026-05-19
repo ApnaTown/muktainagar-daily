@@ -37,7 +37,9 @@ const DATE_SUFFIX = () => new Date().toISOString().slice(0, 10);
 
 function csvFromObjects(rows: Record<string, any>[]): string {
   if (rows.length === 0) return '';
-  const headers = Array.from(rows.reduce((set, r) => { Object.keys(r).forEach((k) => set.add(k)); return set; }, new Set<string>()));
+  const headerSet = new Set<string>();
+  rows.forEach((r) => Object.keys(r).forEach((k) => headerSet.add(k)));
+  const headers = Array.from(headerSet);
   const esc = (v: unknown) => {
     if (v === null || v === undefined) return '""';
     const s = Array.isArray(v) ? v.join('|') : typeof v === 'object' ? JSON.stringify(v) : String(v);
