@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical } from 'lucide-react';
+import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical, Download } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
@@ -17,6 +17,7 @@ import { ShopModal } from '@/components/admin/ShopModal';
 import { CategoryModal } from '@/components/admin/CategoryModal';
 import { CsvImportModal } from '@/components/admin/CsvImportModal';
 import { SpeedShopModal } from '@/components/admin/SpeedShopModal';
+import { MasterExportModal } from '@/components/admin/MasterExportModal';
 
 type Tab = 'shops' | 'categories' | 'analytics' | 'inbox' | 'quality';
 const INBOX_BRANCH_KEY = 'admin-inbox-branch';
@@ -27,6 +28,7 @@ export default function AdminDashboard() {
   const [categoryForm, setCategoryForm] = useState<any>(null);
   const [showImport, setShowImport] = useState(false);
   const [showSpeedForm, setShowSpeedForm] = useState(false);
+  const [showMasterExport, setShowMasterExport] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -128,6 +130,29 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {/* Master Export — full backup of all app data in one CSV */}
+        <div className="mb-4 rounded-xl border bg-gradient-to-r from-primary/5 via-background to-secondary/10 p-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Download className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-foreground leading-tight">Master Export</div>
+              <div className="text-[11px] text-muted-foreground leading-snug truncate">
+                One CSV with shops, categories, requests, claims & image URLs
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowMasterExport(true)}
+            className="shrink-0 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 active:scale-95 transition flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" /> Export
+          </button>
+        </div>
+
+
         {/* Tabs */}
         <div className="sticky top-[56px] z-20 -mx-4 px-4 py-2 bg-muted/95 backdrop-blur supports-[backdrop-filter]:bg-muted/80 mb-3 flex gap-2 overflow-x-auto scrollbar-none">
           <TabButton active={tab === 'shops'} onClick={() => setTab('shops')} icon={<Store className="w-4 h-4" />} label="Shops" />
@@ -212,6 +237,7 @@ export default function AdminDashboard() {
           }}
         />
       )}
+      <MasterExportModal open={showMasterExport} onClose={() => setShowMasterExport(false)} />
     </div>
   );
 }
