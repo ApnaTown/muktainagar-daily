@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power } from 'lucide-react';
+import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power, Inbox, PlusCircle, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
@@ -31,20 +31,40 @@ export default function MyShop() {
     },
   });
 
+  // Load this user's submitted listing requests (any status)
+  const { data: myRequests = [], isLoading: reqLoading } = useQuery({
+    queryKey: ['my-requests', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('shop_requests')
+        .select('id, name, area, status, created_at, admin_notes')
+        .eq('submitter_user_id', user!.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
   const selectedId = params.get('id') || ownedShops?.[0]?.id || null;
   const shop = useMemo(() => ownedShops?.find((s: any) => s.id === selectedId), [ownedShops, selectedId]);
 
   if (loading) return <Centered>Loading…</Centered>;
   if (!user) { navigate('/auth?next=/my-shop'); return null; }
-  if (!isShopkeeper && !isAdmin) {
+  const hasOwnership = isShopkeeper || isAdmin;
+  const hasRequests  = myRequests.length > 0;
+  if (!hasOwnership && !hasRequests && !reqLoading) {
     return (
       <Centered>
         <Store className="w-10 h-10 text-muted-foreground/50 mb-3" />
         <p className="font-semibold text-foreground">No shop ownership yet</p>
         <p className="text-sm text-muted-foreground mt-1 text-center max-w-xs">
-          Find your shop on the directory and tap "Claim this shop" to request ownership.
+          Find your shop on the directory and tap "Claim this shop", or submit a new listing.
         </p>
-        <button onClick={() => navigate('/shops')} className="mt-4 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Browse Shops</button>
+        <div className="mt-4 flex gap-2">
+          <button onClick={() => navigate('/shops')} className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Browse Shops</button>
+          <button onClick={() => navigate('/?list-shop=1')} className="px-4 py-2 rounded-xl border border-border text-sm font-semibold hover:bg-muted">List a Shop</button>
+        </div>
       </Centered>
     );
   }
@@ -60,20 +80,23 @@ export default function MyShop() {
       </header>
 
       <div className="max-w-2xl mx-auto px-4 py-4">
-        {isLoading ? (
+        {isLoading && hasOwnership ? (
           <div className="text-center py-12"><Loader2 className="w-5 h-5 animate-spin inline" /></div>
-        ) : !ownedShops?.length ? (
-          <Centered>
-            <Store className="w-10 h-10 text-muted-foreground/50 mb-3" />
+        ) : !ownedShops?.length && !hasRequests ? (
+          <div className="bg-card rounded-2xl border border-border p-8 text-center">
+            <Store className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
             <p className="font-semibold text-foreground">You don't own any shops yet</p>
-            <p className="text-sm text-muted-foreground mt-1 text-center max-w-xs">
+            <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
               Find your shop on the directory and tap "Claim this shop" to request ownership.
             </p>
-            <button onClick={() => navigate('/shops')} className="mt-4 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Browse Shops</button>
-          </Centered>
+            <div className="mt-4 flex justify-center gap-2">
+              <button onClick={() => navigate('/shops')} className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold">Browse Shops</button>
+              <button onClick={() => navigate('/?list-shop=1')} className="px-4 py-2 rounded-xl border border-border text-sm font-semibold hover:bg-muted">List a Shop</button>
+            </div>
+          </div>
         ) : (
           <>
-            {ownedShops.length > 1 && (
+            {(ownedShops?.length ?? 0) > 1 && (
               <div className="mb-4 bg-card rounded-xl border border-border p-3">
                 <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Active shop</label>
                 <div className="relative mt-1">
@@ -82,7 +105,7 @@ export default function MyShop() {
                     onChange={(e) => setParams({ id: e.target.value })}
                     className="w-full appearance-none px-3 py-2.5 pr-9 rounded-lg border border-input bg-background text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    {ownedShops.map((s: any) => (
+                    {ownedShops!.map((s: any) => (
                       <option key={s.id} value={s.id}>{s.name}</option>
                     ))}
                   </select>
@@ -94,8 +117,70 @@ export default function MyShop() {
             {shop && <EngagementCard shopId={shop.id} />}
           </>
         )}
+
+        {/* My Requests — always visible if user has submitted any */}
+        <MyRequestsCard requests={myRequests} loading={reqLoading} onListNew={() => navigate('/?list-shop=1')} />
       </div>
     </div>
+  );
+}
+
+/* ─── My Requests card ─────────────────────────────────────────── */
+function MyRequestsCard({ requests, loading, onListNew }: { requests: any[]; loading: boolean; onListNew: () => void }) {
+  if (loading && requests.length === 0) return null;
+
+  return (
+    <div className="bg-card rounded-2xl border border-border p-4 mt-4">
+      <div className="flex items-center justify-between mb-3 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Inbox className="w-4 h-4 text-primary shrink-0" />
+          <p className="text-sm font-bold text-foreground truncate">My Listing Requests</p>
+        </div>
+        <button onClick={onListNew}
+          className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/15">
+          <PlusCircle className="w-3.5 h-3.5" /> New
+        </button>
+      </div>
+
+      {requests.length === 0 ? (
+        <div className="text-center py-6">
+          <p className="text-sm text-muted-foreground">No requests submitted yet.</p>
+          <button onClick={onListNew} className="mt-3 text-xs font-semibold text-primary hover:underline">
+            Submit your first listing →
+          </button>
+        </div>
+      ) : (
+        <ul className="divide-y divide-border -mx-1">
+          {requests.map((r) => <RequestRow key={r.id} req={r} />)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function RequestRow({ req }: { req: any }) {
+  const status = req.status as 'pending' | 'approved' | 'rejected';
+  const meta = {
+    pending:  { icon: Clock,        cls: 'bg-secondary/15 text-secondary border-secondary/30', label: 'Pending' },
+    approved: { icon: CheckCircle2, cls: 'bg-success/10 text-success border-success/30',       label: 'Approved' },
+    rejected: { icon: XCircle,      cls: 'bg-destructive/10 text-destructive border-destructive/30', label: 'Rejected' },
+  }[status] || { icon: Clock, cls: 'bg-muted text-foreground border-border', label: status };
+  const Icon = meta.icon;
+  return (
+    <li className="flex items-start gap-3 px-1 py-3">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-foreground truncate">{req.name}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">
+          {req.area || 'No area'} • {new Date(req.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </p>
+        {req.admin_notes && status !== 'pending' && (
+          <p className="text-[11px] text-muted-foreground mt-1 italic line-clamp-2">Note: {req.admin_notes}</p>
+        )}
+      </div>
+      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border ${meta.cls}`}>
+        <Icon className="w-3 h-3" /> {meta.label}
+      </span>
+    </li>
   );
 }
 

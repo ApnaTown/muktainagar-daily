@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { X, Loader2, CheckCircle2, Store, MapPin, Navigation, Link2, ExternalLink, Send, FlaskConical } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { X, Loader2, CheckCircle2, Store, MapPin, Navigation, Link2, ExternalLink, Send, FlaskConical, ShieldCheck, LogIn } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 import { formatTime, normalizePhone } from '@/lib/shopUtils';
 import { compressImage } from '@/lib/imageUtils';
 import { parseGoogleMapsLink } from '@/lib/mapsUtils';
@@ -48,6 +50,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 interface Props { onClose: () => void; }
 
 export function RequestListingModal({ onClose }: Props) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     name: '',
     phone: '',
@@ -80,6 +84,7 @@ export function RequestListingModal({ onClose }: Props) {
   const [truthConfirmed, setTruthConfirmed] = useState(false);
   const [done, setDone]         = useState(false);
   const [locating, setLocating] = useState(false);
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
@@ -89,6 +94,27 @@ export function RequestListingModal({ onClose }: Props) {
       return data;
     },
   });
+
+  // Prefill submitter name + phone from the signed-in user's profile (only when the
+  // user hasn't typed anything yet — never overwrite manual edits).
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('full_name, phone')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (cancelled || !data) return;
+      setForm((f) => ({
+        ...f,
+        submitter_name: f.submitter_name || data.full_name || (user.user_metadata?.full_name as string) || '',
+        phone: f.phone || data.phone || '',
+      }));
+    })();
+    return () => { cancelled = true; };
+  }, [user]);
 
   const set = (key: string, val: string) => setForm((f) => ({ ...f, [key]: val }));
 
@@ -223,7 +249,7 @@ export function RequestListingModal({ onClose }: Props) {
     setSaving(true);
     const finalImageUrl = await uploadCroppedBlob();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase.from('shop_requests') as any).insert({
+    const { data: inserted, error } = await (supabase.from('shop_requests') as any).insert({
       name: form.name.trim(),
       phone: normalizePhone(form.phone),
       whatsapp: form.whatsapp.trim() ? normalizeWhatsApp(form.whatsapp) : null,
@@ -242,9 +268,11 @@ export function RequestListingModal({ onClose }: Props) {
       longitude: form.longitude ? parseFloat(form.longitude) : null,
       maps_link: mapsLink || null,
       amenities: amenities.length > 0 ? amenities : null,
-    });
+      submitter_user_id: user?.id ?? null,
+    }).select('id').single();
     setSaving(false);
     if (error) { toast.error('Submission failed. Please try again.'); return; }
+    setSubmittedId(inserted?.id ?? null);
     setDone(true);
   };
 
@@ -258,12 +286,46 @@ export function RequestListingModal({ onClose }: Props) {
           <p className="text-sm text-muted-foreground mb-1">
             Thank you! Your listing request has been received.
           </p>
-          <p className="text-sm text-muted-foreground mb-6">
+          <p className="text-sm text-muted-foreground mb-4">
             Our team will review the details and your shop will appear on Muktainagar Daily once approved — usually within 1–2 business days.
           </p>
-          <button onClick={onClose} className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 transition-colors">
-            Done
-          </button>
+          {user ? (
+            <>
+              <div className="mb-4 rounded-xl px-3 py-2.5 text-left text-xs leading-relaxed"
+                style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
+                <p className="font-semibold text-foreground mb-0.5">Track this request</p>
+                <p className="text-muted-foreground">Open <strong>My Shop → My Requests</strong> any time to see its review status.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => { onClose(); navigate('/my-shop'); }}
+                  className="py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition-colors">
+                  Track
+                </button>
+                <button onClick={onClose}
+                  className="py-3 border border-border rounded-xl font-semibold text-sm hover:bg-muted transition-colors">
+                  Done
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mb-4 rounded-xl px-3 py-2.5 text-left text-xs leading-relaxed"
+                style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
+                <p className="font-semibold text-foreground mb-0.5">Want to track this request?</p>
+                <p className="text-muted-foreground">Create a free account with the phone/email used above to see review status in <strong>My Shop</strong>.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => { onClose(); navigate('/auth?next=/my-shop'); }}
+                  className="py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-1.5">
+                  <LogIn className="w-4 h-4" /> Sign up
+                </button>
+                <button onClick={onClose}
+                  className="py-3 border border-border rounded-xl font-semibold text-sm hover:bg-muted transition-colors">
+                  Done
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -296,10 +358,33 @@ export function RequestListingModal({ onClose }: Props) {
           )}
 
           {/* Info banner */}
-          <div className="px-4 py-3 rounded-xl text-sm" style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
-            <p className="font-semibold text-foreground mb-0.5">Free listing, reviewed by our team</p>
-            <p className="text-muted-foreground text-xs">Fill in your shop details below. Our admin will review and publish within 1–2 business days.</p>
-          </div>
+          {user ? (
+            <div className="px-4 py-3 rounded-xl text-sm flex items-start gap-2.5"
+              style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
+              <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'hsl(var(--primary))' }} />
+              <div className="min-w-0">
+                <p className="font-semibold text-foreground mb-0.5 leading-tight">
+                  Signed in as {user.user_metadata?.full_name || user.email}
+                </p>
+                <p className="text-muted-foreground text-xs leading-snug">
+                  This request will be linked to your account so you can track its review status in <strong>My Shop</strong>.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="px-4 py-3 rounded-xl text-sm flex items-start gap-2.5"
+              style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground mb-0.5">Free listing, reviewed by our team</p>
+                <p className="text-muted-foreground text-xs">
+                  Fill in your shop details. We review and publish within 1–2 business days.
+                  <button type="button" onClick={() => { onClose(); navigate('/auth?next=' + encodeURIComponent('/?list-shop=1')); }}
+                    className="ml-1 font-semibold text-primary hover:underline">Sign in</button>
+                  {' '}to track its status.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* ── Section: Shop Info ─────────────────────────────── */}
           <SectionDivider label="Shop Info" />

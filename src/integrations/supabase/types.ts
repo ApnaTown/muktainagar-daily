@@ -323,6 +323,7 @@ export type Database = {
           status: string
           sub_area: string | null
           submitter_name: string | null
+          submitter_user_id: string | null
           updated_at: string
           whatsapp: string | null
         }
@@ -347,6 +348,7 @@ export type Database = {
           status?: string
           sub_area?: string | null
           submitter_name?: string | null
+          submitter_user_id?: string | null
           updated_at?: string
           whatsapp?: string | null
         }
@@ -371,6 +373,7 @@ export type Database = {
           status?: string
           sub_area?: string | null
           submitter_name?: string | null
+          submitter_user_id?: string | null
           updated_at?: string
           whatsapp?: string | null
         }

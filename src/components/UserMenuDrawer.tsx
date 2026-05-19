@@ -256,12 +256,12 @@ export function UserMenuDrawer() {
               desc="Report issues or suggest features"
               soon
             />
-            {/* Shopkeeper shortcut */}
-            {user && (isShopkeeper || isAdmin) && (
+            {/* My Shop — visible to any signed-in user; page shows owned shops + submitted requests */}
+            {user && (
               <MenuRow
                 icon={<Store className="w-4 h-4" />}
                 label="My Shop"
-                desc="Manage your shop listing"
+                desc={isShopkeeper || isAdmin ? 'Manage your shop & requests' : 'Track your listing requests'}
                 onClick={() => { setOpen(false); navigate('/my-shop'); }}
               />
             )}

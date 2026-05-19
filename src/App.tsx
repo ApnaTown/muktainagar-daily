@@ -122,7 +122,7 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<ProtectedRoute requireRole="admin"><AdminDashboard /></ProtectedRoute>} />
-            <Route path="/my-shop" element={<ProtectedRoute requireRole="shopkeeper"><MyShop /></ProtectedRoute>} />
+            <Route path="/my-shop" element={<ProtectedRoute><MyShop /></ProtectedRoute>} />
             <Route path="/saved-shops" element={<ProtectedRoute><SavedShops /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
