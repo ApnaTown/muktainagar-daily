@@ -9,6 +9,7 @@ import { BookmarkButton } from '@/components/BookmarkButton';
 import { ClaimShopModal } from '@/components/ClaimShopModal';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 import { ShopImage } from '@/components/shared/ShopImage';
+import { ImageLightbox } from '@/components/shared/ImageLightbox';
 import { useAuth } from '@/hooks/useAuth';
 import { formatTime, isShopOpen } from '@/lib/shopUtils';
 import { toast } from 'sonner';
@@ -29,6 +30,7 @@ export default function ShopDetail() {
   const navigate = useNavigate();
   const goBack = useSmartBack();
   const [imgError, setImgError] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const { user, isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
   const [showClaim, setShowClaim] = useState(false);
@@ -209,46 +211,76 @@ export default function ShopDetail() {
       {/* Extra bottom padding to clear the sticky action bar */}
       <main className="max-w-lg mx-auto px-4 py-5 space-y-4 pb-32">
         {/* Shop Image — improved responsive UI with gradient overlay */}
-        {shop.image_url && !imgError && (
-          <div className="rounded-xl overflow-hidden border border-border shadow-sm relative">
-            <div className="relative w-full" style={{ aspectRatio: '16/9' }}>
-              <ShopImage
-                src={shop.image_url}
-                alt={shop.name}
-                targetWidth={800}
-                quality={75}
-                loading="eager"
-                fetchPriority="high"
-                onError={() => setImgError(true)}
-              />
-              {/* Bottom gradient for visual depth */}
-              <div
-                className="absolute inset-x-0 bottom-0 h-16 pointer-events-none"
-                style={{ background: 'linear-gradient(to top, hsl(var(--card) / 0.65), transparent)' }}
-              />
-              {/* OPEN/CLOSED badge overlaid on image */}
-              <div
-                className={`absolute top-3 right-3 flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-sm font-bold border backdrop-blur-sm min-w-[80px] text-center ${
-                  open ? 'border-success/40 text-success' : 'border-destructive/30 text-destructive'
-                }`}
-                style={{ background: 'hsl(var(--card) / 0.88)' }}
+        {shop.image_url && !imgError && (() => {
+          // Support future multi-image arrays without a DB change:
+          // if shop.images is a string[] use it, otherwise fall back to [image_url].
+          const extra = Array.isArray((shop as any).images)
+            ? ((shop as any).images as string[]).filter(Boolean)
+            : [];
+          const galleryImages = Array.from(new Set([shop.image_url as string, ...extra]));
+          const multi = galleryImages.length > 1;
+          return (
+            <div className="rounded-xl overflow-hidden border border-border shadow-sm relative">
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label={`View full image of ${shop.name}`}
+                className="block w-full relative group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                style={{ aspectRatio: '16/9' }}
               >
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${open ? 'animate-pulse-open' : ''}`}
-                    style={{ background: open ? 'hsl(var(--success))' : 'hsl(var(--destructive))' }}
-                  />
-                  <span>{open ? 'OPEN' : 'CLOSED'}</span>
-                </div>
-                {!open && shop.opening_time && (
-                  <span className="text-[10px] font-medium mt-0.5 opacity-80 whitespace-nowrap">
-                    Open at {formatTime(shop.opening_time)}
-                  </span>
+                <ShopImage
+                  src={shop.image_url}
+                  alt={shop.name}
+                  targetWidth={800}
+                  quality={75}
+                  loading="eager"
+                  fetchPriority="high"
+                  onError={() => setImgError(true)}
+                />
+                {/* Subtle hover hint */}
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
+                {/* Bottom gradient for visual depth */}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-16 pointer-events-none"
+                  style={{ background: 'linear-gradient(to top, hsl(var(--card) / 0.65), transparent)' }}
+                />
+                {/* Multi-image indicator */}
+                {multi && (
+                  <div className="absolute bottom-3 left-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-black/55 text-white backdrop-blur-sm">
+                    1 / {galleryImages.length}
+                  </div>
                 )}
-              </div>
+                {/* OPEN/CLOSED badge overlaid on image */}
+                <div
+                  className={`absolute top-3 right-3 flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-sm font-bold border backdrop-blur-sm min-w-[80px] text-center ${
+                    open ? 'border-success/40 text-success' : 'border-destructive/30 text-destructive'
+                  }`}
+                  style={{ background: 'hsl(var(--card) / 0.88)' }}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${open ? 'animate-pulse-open' : ''}`}
+                      style={{ background: open ? 'hsl(var(--success))' : 'hsl(var(--destructive))' }}
+                    />
+                    <span>{open ? 'OPEN' : 'CLOSED'}</span>
+                  </div>
+                  {!open && shop.opening_time && (
+                    <span className="text-[10px] font-medium mt-0.5 opacity-80 whitespace-nowrap">
+                      Open at {formatTime(shop.opening_time)}
+                    </span>
+                  )}
+                </div>
+              </button>
+              {lightboxOpen && (
+                <ImageLightbox
+                  images={galleryImages}
+                  alt={shop.name}
+                  onClose={() => setLightboxOpen(false)}
+                />
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Name + Status */}
         <div className="bg-card rounded-xl border border-border p-4">
