@@ -30,6 +30,7 @@ export default function AdminDashboard() {
   const [showImport, setShowImport] = useState(false);
   const [showSpeedForm, setShowSpeedForm] = useState(false);
   const [showMasterExport, setShowMasterExport] = useState(false);
+  const [showMasterImport, setShowMasterImport] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
