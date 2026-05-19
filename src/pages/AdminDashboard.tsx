@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical, Download } from 'lucide-react';
+import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical, Download, Upload } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
@@ -18,6 +18,7 @@ import { CategoryModal } from '@/components/admin/CategoryModal';
 import { CsvImportModal } from '@/components/admin/CsvImportModal';
 import { SpeedShopModal } from '@/components/admin/SpeedShopModal';
 import { MasterExportModal } from '@/components/admin/MasterExportModal';
+import { MasterImportModal } from '@/components/admin/MasterImportModal';
 
 type Tab = 'shops' | 'categories' | 'analytics' | 'inbox' | 'quality';
 const INBOX_BRANCH_KEY = 'admin-inbox-branch';
