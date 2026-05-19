@@ -125,7 +125,7 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
       'name', 'phone', 'whatsapp', 'area', 'sub_area', 'address',
       'description', 'keywords', 'opening_time', 'closing_time',
       'latitude', 'longitude', 'category', 'is_active', 'is_verified', 'is_open',
-      'amenities',
+      'amenities', 'image_url', 'slug',
     ];
     const rows = filtered.map((s: any) => {
       const cats = (s.shop_categories || [])
@@ -145,6 +145,8 @@ export function ShopsTab({ onEdit, onImport, onSpeedAdd }: ShopsTabProps) {
         s.is_verified ? 'true' : 'false',
         s.is_open ? 'true' : 'false',
         amenities,
+        s.image_url ?? '',
+        s.slug ?? '',
       ];
     });
     downloadCsv('muktainagar-shops', headers, rows);

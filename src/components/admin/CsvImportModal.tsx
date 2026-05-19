@@ -63,14 +63,15 @@ interface ImportRow {
   name: string; phone: string; whatsapp: string; address: string; area: string;
   sub_area: string; description: string; keywords: string;
   category: string; opening_time: string; closing_time: string; latitude: string;
-  longitude: string; is_active: string; is_verified: string;
+  longitude: string; is_active: string; is_verified: string; is_open: string;
+  image_url: string; slug: string;
   amenities: string[];
   status: ImportRowStatus; messages: string[]; resolvedCategoryId: string | null;
 }
 interface ImportResult { imported: number; importedWithWarnings: number; skippedDupes: number; skippedErrors: number; failedInserts: number; }
 type ImportStep = 'upload' | 'preview' | 'result';
-const CSV_TEMPLATE_HEADERS = ['name','phone','whatsapp','address','area','sub_area','description','keywords','category','opening_time','closing_time','latitude','longitude','is_active','is_verified','amenities'];
-const CSV_TEMPLATE_EXAMPLE = ['Sharma General Store','9876543210','9876543210','Near Bus Stand Station Road','Main Road','Main Bazaar','General merchandise and daily needs','grocery store daily needs','Grocery','09:00','21:00','21.0325','75.6920','true','false','Parking|UPI Accepted|Home Delivery'];
+const CSV_TEMPLATE_HEADERS = ['name','phone','whatsapp','address','area','sub_area','description','keywords','category','opening_time','closing_time','latitude','longitude','is_active','is_verified','is_open','amenities','image_url','slug'];
+const CSV_TEMPLATE_EXAMPLE = ['Sharma General Store','9876543210','9876543210','Near Bus Stand Station Road','Main Road','Main Bazaar','General merchandise and daily needs','grocery store daily needs','Grocery','09:00','21:00','21.0325','75.6920','true','false','true','Parking|UPI Accepted|Home Delivery','https://example.com/shop.jpg',''];
 function downloadTemplate() {
   const rows = [CSV_TEMPLATE_HEADERS.join(','), CSV_TEMPLATE_EXAMPLE.join(',')].join('\n');
   const blob = new Blob([rows], { type: 'text/csv' });
@@ -110,6 +111,9 @@ export function CsvImportModal({ onClose, onDone }: CsvImportModalProps) {
       const opening_time = (raw['opening_time'] || '').trim(); const closing_time = (raw['closing_time'] || '').trim();
       const latitude = (raw['latitude'] || '').trim(); const longitude = (raw['longitude'] || '').trim();
       const is_active = (raw['is_active'] || '').trim(); const is_verified = (raw['is_verified'] || '').trim();
+      const is_open = (raw['is_open'] || '').trim();
+      const image_url = (raw['image_url'] || '').trim();
+      const slug = (raw['slug'] || '').trim();
       const amenitiesRaw = (raw['amenities'] || '').trim();
       const amenitiesResult = validateAmenitiesCell(amenitiesRaw);
       const amenities = amenitiesResult.values;
@@ -119,6 +123,7 @@ export function CsvImportModal({ onClose, onDone }: CsvImportModalProps) {
       else if (!isValidPhone(phone)) { messages.push('Phone must be at least 10 digits'); status = 'error'; }
       if (latitude && (isNaN(parseFloat(latitude)) || parseFloat(latitude) < -90 || parseFloat(latitude) > 90)) { messages.push('Latitude must be between -90 and 90'); status = 'error'; }
       if (longitude && (isNaN(parseFloat(longitude)) || parseFloat(longitude) < -180 || parseFloat(longitude) > 180)) { messages.push('Longitude must be between -180 and 180'); status = 'error'; }
+      if (image_url && !/^https?:\/\//i.test(image_url)) { messages.push('image_url must start with http:// or https://'); if (status === 'ready') status = 'warning'; }
       if (!area && !address) { messages.push('Area or address is required'); status = 'error'; }
       if (status !== 'error' && phone) {
         const norm = normalizePhone(phone);
@@ -139,7 +144,7 @@ export function CsvImportModal({ onClose, onDone }: CsvImportModalProps) {
         }
       }
       if (status === 'ready' && messages.length === 0) messages.push('Ready to import');
-      return { name, phone, whatsapp, address, area, sub_area, description, keywords, category, opening_time, closing_time, latitude, longitude, is_active, is_verified, amenities, status, messages, resolvedCategoryId };
+      return { name, phone, whatsapp, address, area, sub_area, description, keywords, category, opening_time, closing_time, latitude, longitude, is_active, is_verified, is_open, image_url, slug, amenities, status, messages, resolvedCategoryId };
     });
     setRows(processed); setParsing(false); setStep('preview');
     if (fileRef.current) fileRef.current.value = '';
@@ -183,7 +188,9 @@ export function CsvImportModal({ onClose, onDone }: CsvImportModalProps) {
         longitude: row.longitude ? parseFloat(row.longitude) : null,
         is_active: row.is_active !== '' ? row.is_active.toLowerCase() === 'true' : true,
         is_verified: row.is_verified !== '' ? row.is_verified.toLowerCase() === 'true' : false,
-        is_open: true,
+        is_open: row.is_open !== '' ? row.is_open.toLowerCase() === 'true' : true,
+        image_url: row.image_url && /^https?:\/\//i.test(row.image_url) ? row.image_url : null,
+        ...(row.slug ? { slug: row.slug } : {}),
         amenities: row.amenities.length > 0 ? row.amenities : [],
       },
     }));
