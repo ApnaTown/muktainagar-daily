@@ -1,0 +1,138 @@
+/**
+ * Localized content cache.
+ *
+ * Loads all Marathi translations for shops + categories in a single query
+ * per locale, then resolves per-row lookups in memory. React Query stores
+ * results for 1 hour (staleTime) / 24h (gcTime). Per-row results are also
+ * mirrored to sessionStorage so back-navigation is synchronous.
+ */
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useT, type Locale } from '@/i18n';
+
+export interface ShopTranslation {
+  shop_id: string;
+  locale: Locale;
+  name: string | null;
+  description: string | null;
+  address: string | null;
+  area: string | null;
+  sub_area: string | null;
+  keywords: string | null;
+}
+
+export interface CategoryTranslation {
+  category_id: string;
+  locale: Locale;
+  name: string;
+}
+
+const SHOP_KEY = (l: Locale) => ['translations', 'shops', l] as const;
+const CAT_KEY  = (l: Locale) => ['translations', 'categories', l] as const;
+
+const ss = {
+  get<T>(k: string): T | null {
+    try { const v = sessionStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
+  },
+  set(k: string, v: unknown) {
+    try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* quota */ }
+  },
+};
+
+/** Fetch every shop_translations row for a locale and key by shop_id. */
+export function useShopTranslations() {
+  const { locale } = useT();
+  return useQuery({
+    queryKey: SHOP_KEY(locale),
+    enabled: locale !== 'en',
+    staleTime: 60 * 60_000,
+    gcTime: 24 * 60 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('shop_translations' as any)
+        .select('shop_id, locale, name, description, address, area, sub_area, keywords')
+        .eq('locale', locale);
+      if (error) throw error;
+      const map = new Map<string, ShopTranslation>();
+      (data as any as ShopTranslation[]).forEach((r) => map.set(r.shop_id, r));
+      return map;
+    },
+  });
+}
+
+export function useCategoryTranslations() {
+  const { locale } = useT();
+  return useQuery({
+    queryKey: CAT_KEY(locale),
+    enabled: locale !== 'en',
+    staleTime: 60 * 60_000,
+    gcTime: 24 * 60 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('category_translations' as any)
+        .select('category_id, locale, name')
+        .eq('locale', locale);
+      if (error) throw error;
+      const map = new Map<string, CategoryTranslation>();
+      (data as any as CategoryTranslation[]).forEach((r) => map.set(r.category_id, r));
+      return map;
+    },
+  });
+}
+
+/** Returns a row with Marathi fields overlaid on top of the English source. */
+export function useLocalizedShop<T extends { id: string; name?: string | null; description?: string | null; address?: string | null; area?: string | null; sub_area?: string | null; keywords?: string | null }>(shop: T | null | undefined): T | null {
+  const { locale } = useT();
+  const { data } = useShopTranslations();
+  if (!shop) return shop ?? null;
+  if (locale === 'en' || !data) return shop;
+  const t = data.get(shop.id);
+  if (!t) return shop;
+  const out: T = {
+    ...shop,
+    name: t.name ?? shop.name,
+    description: t.description ?? shop.description,
+    address: t.address ?? shop.address,
+    area: t.area ?? shop.area,
+    sub_area: t.sub_area ?? shop.sub_area,
+    keywords: t.keywords ?? shop.keywords,
+  } as T;
+  ss.set(`md.tx.${locale}.shops.${shop.id}`, t);
+  return out;
+}
+
+export function useLocalizedCategory<T extends { id: string; name: string }>(cat: T | null | undefined): T | null {
+  const { locale } = useT();
+  const { data } = useCategoryTranslations();
+  if (!cat) return cat ?? null;
+  if (locale === 'en' || !data) return cat;
+  const t = data.get(cat.id);
+  if (!t) return cat;
+  return { ...cat, name: t.name } as T;
+}
+
+export function useLocalizeCategoryName() {
+  const { locale } = useT();
+  const { data } = useCategoryTranslations();
+  return useCallback(
+    (id: string | null | undefined, fallback: string): string => {
+      if (!id || locale === 'en' || !data) return fallback;
+      return data.get(id)?.name ?? fallback;
+    },
+    [locale, data],
+  );
+}
+
+/** Call after admin edits a shop/category translation row. */
+export function useInvalidateTranslations() {
+  const qc = useQueryClient();
+  return useCallback(() => {
+    qc.invalidateQueries({ queryKey: ['translations'] });
+    try {
+      Object.keys(sessionStorage)
+        .filter((k) => k.startsWith('md.tx.'))
+        .forEach((k) => sessionStorage.removeItem(k));
+    } catch { /* noop */ }
+  }, [qc]);
+}

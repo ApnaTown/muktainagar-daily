@@ -6,6 +6,8 @@ import { ShopImage } from '@/components/shared/ShopImage';
 import { StatusChip } from '@/components/shared/StatusChip';
 import { haptic } from '@/lib/uxUtils';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
+import { useT } from '@/i18n';
+import { useLocalizedShop, useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
 
 interface Shop {
   id: string;
@@ -27,18 +29,23 @@ interface Shop {
   categories?: { name: string; icon: string; is_active?: boolean } | null;
 }
 
-export function ShopCard({ shop }: { shop: Shop }) {
+export function ShopCard({ shop: rawShop }: { shop: Shop }) {
   const navigate = useNavigate();
+  const { t } = useT();
+  const shop = useLocalizedShop(rawShop) as Shop;
+  const localizeCat = useLocalizeCategoryName();
   const [imgError, setImgError] = useState(false);
   const shopPath = shop.slug ? `/shop/${shop.slug}` : `/shop/${shop.id}`;
 
-  const allCats: { name: string; icon: string }[] = [];
+  const allCats: { id?: string; name: string; icon: string }[] = [];
   if (shop.shop_categories?.length) {
-    shop.shop_categories.forEach((sc) => {
-      if (sc.categories && (sc.categories as any).is_active !== false) allCats.push(sc.categories);
+    shop.shop_categories.forEach((sc: any) => {
+      if (sc.categories && sc.categories.is_active !== false) {
+        allCats.push({ id: sc.category_id ?? sc.categories.id, ...sc.categories });
+      }
     });
   } else if (shop.categories && (shop.categories as any).is_active !== false) {
-    allCats.push(shop.categories);
+    allCats.push(shop.categories as any);
   }
 
   const hasCoords = shop.latitude && shop.longitude;
@@ -122,7 +129,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
                     className="text-[11px] px-1.5 sm:px-2 py-0.5 rounded-full font-medium"
                     style={{ background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}
                   >
-                    {c.icon} {c.name}
+                    {c.icon} {localizeCat(c.id, c.name)}
                   </span>
                 ))}
                 {allCats.length > 2 && (
@@ -158,7 +165,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
               className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
             >
-              <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Call
+              <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> {t('shop.call')}
             </a>
           )}
           {waNumber && (
@@ -170,7 +177,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
               className="flex-1 flex items-center justify-center gap-1.5 text-white min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: '#25D366' }}
             >
-              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> WhatsApp
+              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> {t('shop.whatsapp')}
             </a>
           )}
           {mapsUrl && (
@@ -182,7 +189,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
               className="flex-1 flex items-center justify-center gap-1.5 text-white min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold active:scale-95 transition-all"
               style={{ background: 'hsl(211 100% 45%)' }}
             >
-              <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Maps
+              <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> {t('shop.maps')}
             </a>
           )}
         </div>

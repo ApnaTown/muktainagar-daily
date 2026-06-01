@@ -3,6 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Pre-hydration locale sync: prevents a flash by setting <html lang>
+         and a body class before React mounts. Mirrors src/i18n/index.tsx. -->
+    <script>
+      (function () {
+        try {
+          var url = new URL(window.location.href);
+          var fromUrl = url.searchParams.get('lang');
+          var stored = localStorage.getItem('md.locale');
+          var l = (fromUrl === 'en' || fromUrl === 'mr') ? fromUrl
+                : (stored === 'en' || stored === 'mr') ? stored
+                : 'en';
+          document.documentElement.lang = l;
+          if (l === 'mr') {
+            document.addEventListener('DOMContentLoaded', function () {
+              document.body && document.body.classList.add('lang-mr');
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Devanagari font for Marathi UI. Preconnect + swap to avoid layout flicker. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
+    />
     <title>Muktainagar Daily — Local Business Directory</title>
     <meta name="description" content="Find local shops and services in Muktainagar. Your hyperlocal business directory — grocery, medical, restaurants and more.">
     <meta name="author" content="Muktainagar Daily" />

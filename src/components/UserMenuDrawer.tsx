@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Bookmark, MapPin, Bell, Settings, HelpCircle, LogOut, LogIn, UserPlus, ChevronRight, Sparkles, ShieldCheck, Store, PlusCircle } from 'lucide-react';
+import { User, Bookmark, MapPin, Bell, Settings, HelpCircle, LogOut, LogIn, UserPlus, ChevronRight, Sparkles, ShieldCheck, Store, PlusCircle, Languages } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { useT } from '@/i18n';
 import {
   Drawer,
   DrawerContent,
@@ -255,6 +257,19 @@ export function UserMenuDrawer() {
           <MenuDivider />
 
           <div className="py-1">
+            {/* Language row — inline switcher, no nav */}
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl">
+              <span className="flex items-center justify-center w-9 h-9 rounded-xl shrink-0 bg-muted text-muted-foreground">
+                <Languages className="w-4 h-4" />
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold leading-tight text-foreground">Language / भाषा</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">English / मराठी</p>
+              </div>
+              <div className="shrink-0">
+                <LanguageSwitcher tone="onSurface" />
+              </div>
+            </div>
             <MenuRow
               icon={<Settings className="w-4 h-4" />}
               label="Settings"

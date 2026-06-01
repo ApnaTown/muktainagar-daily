@@ -2,12 +2,15 @@ import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import "./index.css";
+import { I18nProvider } from "@/i18n";
 
 const rootEl = document.getElementById("root")!;
 rootEl.classList.add("app-fade-in");
 createRoot(rootEl).render(
   <HelmetProvider>
-    <App />
+    <I18nProvider>
+      <App />
+    </I18nProvider>
   </HelmetProvider>
 );
 

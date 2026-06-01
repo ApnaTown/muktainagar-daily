@@ -146,3 +146,33 @@
     100% { background-position: 0% 50%; }
   }
 }
+
+/* ============================================================
+   i18n — Marathi (Devanagari) layout safety
+   ============================================================ */
+@layer base {
+  /* When body has .lang-mr, switch the body font stack so Marathi
+     glyphs render in Noto Sans Devanagari (taller, wider).
+     English content keeps its normal stack. */
+  body.lang-mr {
+    font-family: 'Noto Sans Devanagari', system-ui, -apple-system,
+      'Segoe UI', sans-serif;
+  }
+
+  /* Marathi glyphs are ~10–15% taller. Convert fixed-height chips
+     and badges to min-height so they grow gracefully without
+     clipping descenders. */
+  body.lang-mr .chip,
+  body.lang-mr .badge,
+  body.lang-mr [data-i18n-grow] {
+    min-height: 1.5rem;
+    line-height: 1.35;
+  }
+
+  /* Long Marathi compound words can break narrow cards; allow
+     soft wrap on long address blocks. */
+  body.lang-mr .lang-wrap {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}

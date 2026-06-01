@@ -4,6 +4,7 @@ import { PageSeo } from '@/components/seo/PageSeo';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, MapPin, TrendingUp, Store, ShieldCheck, SlidersHorizontal, X, ChevronRight } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isShopOpen } from '@/lib/shopUtils';
@@ -533,8 +534,9 @@ export default function Home() {
               Local Business Directory
               </span>
             </div>
-            {/* User menu — absolutely pinned to right so it never shifts the centered logo */}
-            <div className="absolute right-0 top-1/2 -translate-y-1/2">
+            {/* Language switcher + User menu — pinned right */}
+            <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-2">
+              <LanguageSwitcher />
               <UserMenuDrawer />
             </div>
           </div>
