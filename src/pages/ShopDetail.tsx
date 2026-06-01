@@ -190,8 +190,53 @@ export default function ShopDetail() {
   const actionCount = [shop.phone, waNumber, mapsUrl, true /* share always shown */].filter(Boolean).length;
   const gridCols = actionCount === 4 ? 'grid-cols-4' : actionCount === 3 ? 'grid-cols-3' : actionCount === 2 ? 'grid-cols-2' : 'grid-cols-1';
 
+  // Build per-shop SEO meta + LocalBusiness JSON-LD
+  const slugSeg = (shop as any).slug || shop.id;
+  const where = [shop.area, (shop as any).sub_area].filter(Boolean).join(', ');
+  const seoTitle = `${shop.name}${where ? ` — ${where}` : ''} | Muktainagar Daily`;
+  const seoDesc = (shop.description && String(shop.description).slice(0, 155)) ||
+    `Contact ${shop.name}${where ? ` in ${where}` : ''}, Muktainagar. Phone, WhatsApp, hours and directions.`;
+  const localBusinessLd: any = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    '@id': `https://muktainagar-daily.lovable.app/shop/${slugSeg}`,
+    name: shop.name,
+    url: `https://muktainagar-daily.lovable.app/shop/${slugSeg}`,
+  };
+  if (shop.image_url) localBusinessLd.image = shop.image_url;
+  if (shop.phone) localBusinessLd.telephone = shop.phone;
+  if (shop.address || shop.area) {
+    localBusinessLd.address = {
+      '@type': 'PostalAddress',
+      streetAddress: shop.address || undefined,
+      addressLocality: shop.area || 'Muktainagar',
+      addressRegion: 'Maharashtra',
+      addressCountry: 'IN',
+    };
+  }
+  if (hasCoords) {
+    localBusinessLd.geo = { '@type': 'GeoCoordinates', latitude: shop.latitude, longitude: shop.longitude };
+  }
+  if (shop.opening_time && shop.closing_time) {
+    localBusinessLd.openingHoursSpecification = {
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+      opens: shop.opening_time,
+      closes: shop.closing_time,
+    };
+  }
+
   return (
     <div className="min-h-screen bg-background">
+      <PageSeo
+        title={seoTitle}
+        description={seoDesc}
+        path={`/shop/${slugSeg}`}
+        image={shop.image_url || undefined}
+        ogType="business.business"
+        jsonLd={localBusinessLd}
+      />
+
       <header className="bg-primary text-primary-foreground px-4 py-4 sticky top-0 z-10 shadow-md">
         <div className="max-w-lg mx-auto flex items-center gap-3">
           <button
