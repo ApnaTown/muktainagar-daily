@@ -48,6 +48,8 @@ export default function SavedShops() {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSeo title="Saved Shops — Muktainagar Daily" path="/saved-shops" noindex />
+
       <header className="bg-primary text-primary-foreground px-4 py-4 sticky top-0 z-10 shadow-md">
         <div className="max-w-lg mx-auto flex items-center gap-3">
           <button
