@@ -1,4 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, MapPin, TrendingUp, Store, ShieldCheck, SlidersHorizontal, X, ChevronRight } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
@@ -447,6 +449,37 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSeo
+        title="Muktainagar Daily — Local Business Directory"
+        description="Find local shops and services in Muktainagar. Browse grocery, medical, restaurants and more — call, WhatsApp or get directions in one tap."
+        path="/"
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: 'Muktainagar Daily',
+            url: 'https://muktainagar-daily.lovable.app',
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: 'https://muktainagar-daily.lovable.app/shops?search={search_term_string}',
+              'query-input': 'required name=search_term_string',
+            },
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            name: 'Muktainagar Daily',
+            url: 'https://muktainagar-daily.lovable.app',
+            logo: 'https://muktainagar-daily.lovable.app/icons/icon-512.png',
+            areaServed: {
+              '@type': 'City',
+              name: 'Muktainagar',
+              containedInPlace: { '@type': 'AdministrativeArea', name: 'Jalgaon, Maharashtra, India' },
+            },
+          },
+        ]}
+      />
+
       {/* Hero Header */}
       <header
         className="text-primary-foreground px-4 pt-7 pb-6 relative"
