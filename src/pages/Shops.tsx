@@ -338,6 +338,23 @@ export default function Shops() {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSeo
+        title={
+          debouncedSearch
+            ? `"${debouncedSearch}" — Search Muktainagar Daily`
+            : selectedCategories.length === 1
+            ? `${selectedCategories[0]} in Muktainagar — Muktainagar Daily`
+            : 'All Shops in Muktainagar — Muktainagar Daily'
+        }
+        description={
+          debouncedSearch
+            ? `Search results for "${debouncedSearch}" in Muktainagar's local business directory.`
+            : 'Browse all local shops and services in Muktainagar. Filter by category, area, and open now.'
+        }
+        path={selectedCategories.length === 1 ? `/shops?category=${encodeURIComponent(selectedCategories[0])}` : '/shops'}
+        noindex={!!debouncedSearch}
+      />
+
       <header className="bg-primary text-primary-foreground px-4 py-4 sticky top-0 z-10 shadow-md">
         <div className="max-w-lg mx-auto">
           {/* Title row */}
