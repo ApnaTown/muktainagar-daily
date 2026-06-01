@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Loader2, CheckCircle2, Store, MapPin, Navigation, Link2, ExternalLink, Send, FlaskConical, ShieldCheck, LogIn } from 'lucide-react';
+import { X, Loader2, CheckCircle2, Store, MapPin, Navigation, Send, FlaskConical, ShieldCheck, LogIn } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { formatTime, normalizePhone } from '@/lib/shopUtils';
 import { compressImage } from '@/lib/imageUtils';
-import { parseGoogleMapsLink } from '@/lib/mapsUtils';
 import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
 import { AmenitiesPicker } from '@/components/shared/AmenitiesPicker';
+import { LocationMapPicker, MUKTAINAGAR_CENTER, type Coords } from '@/components/shared/LocationMapPicker';
 import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import { uploadShopImage } from '@/lib/storageNaming';
+
 
 /* ── helpers ────────────────────────────────────────────────────── */
 
@@ -70,10 +71,12 @@ export function RequestListingModal({ onClose }: Props) {
   });
   const [amenities, setAmenities] = useState<string[]>([]);
 
-  const [mapsLink, setMapsLink]         = useState('');
-  const [mapsLinkInput, setMapsLinkInput] = useState('');
-  const [mapsLinkError, setMapsLinkError] = useState('');
-  const [parsedPreview, setParsedPreview] = useState<{ lat: number; lng: number; rawUrl: string } | null>(null);
+  // Best-effort initial map center captured once on mount via the browser's
+  // geolocation API. The map can render before this resolves — it just falls
+  // back to Muktainagar in the meantime.
+  const [mapInitialCenter, setMapInitialCenter] = useState<Coords | null>(null);
+
+
 
   const [errors, setErrors]     = useState<Record<string, string>>({});
   const [saving, setSaving]     = useState(false);
@@ -196,6 +199,22 @@ export function RequestListingModal({ onClose }: Props) {
   };
 
   /* ── Location ───────────────────────────────────────────────── */
+  // On mount, try to capture the user's current position once so the embedded
+  // map can open centred on them. Silent fallback to Muktainagar otherwise.
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    let cancelled = false;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (cancelled) return;
+        setMapInitialCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => { /* ignore — map will use Muktainagar fallback */ },
+      { timeout: 8000, maximumAge: 60000 },
+    );
+    return () => { cancelled = true; };
+  }, []);
+
   const handleGetLocation = () => {
     if (!navigator.geolocation) { toast.error('Your browser does not support location access'); return; }
     setLocating(true);
@@ -203,44 +222,29 @@ export function RequestListingModal({ onClose }: Props) {
       (pos) => {
         set('latitude', pos.coords.latitude.toFixed(6));
         set('longitude', pos.coords.longitude.toFixed(6));
-        setMapsLink(''); setParsedPreview(null); setMapsLinkInput('');
         setLocating(false); setErrors((e) => ({ ...e, location: '' }));
         toast.success('Location captured!');
       },
       (err) => {
         setLocating(false);
         if (err.code === err.PERMISSION_DENIED) toast.error('Location permission denied.');
-        else toast.error('Could not get your location. Try again or enter a Maps link.');
+        else toast.error('Could not get your location. Tap on the map to set it manually.');
       },
       { timeout: 10000, maximumAge: 60000 }
     );
   };
 
-  const handleExtractFromLink = () => {
-    const trimmed = mapsLinkInput.trim();
-    if (!trimmed) { setMapsLinkError('Please paste a Google Maps link first'); return; }
-    if (trimmed.includes('maps.app.goo.gl') || trimmed.includes('goo.gl/maps')) {
-      setMapsLinkError('This is a short link. Open it in your browser, wait for it to load fully, then copy the full URL from the address bar and paste here.');
-      return;
-    }
-    const coords = parseGoogleMapsLink(trimmed);
-    if (!coords) { setMapsLinkError('Could not find coordinates. Use a full Google Maps URL (e.g. google.com/maps/place/...).'); return; }
-    setMapsLinkError(''); setParsedPreview({ lat: coords.lat, lng: coords.lng, rawUrl: trimmed });
-  };
-
-  const confirmLocation = () => {
-    if (!parsedPreview) return;
-    set('latitude', parsedPreview.lat.toFixed(6));
-    set('longitude', parsedPreview.lng.toFixed(6));
-    setMapsLink(parsedPreview.rawUrl);
-    setParsedPreview(null); setMapsLinkInput(''); setMapsLinkError('');
+  const handleMapPick = (c: Coords) => {
+    set('latitude', c.lat.toFixed(6));
+    set('longitude', c.lng.toFixed(6));
     setErrors((e) => ({ ...e, location: '' }));
   };
 
   const clearLocation = () => {
     set('latitude', ''); set('longitude', '');
-    setMapsLink(''); setParsedPreview(null); setMapsLinkInput(''); setMapsLinkError('');
   };
+
+
 
   /* ── Submit ─────────────────────────────────────────────────── */
   const handleSubmit = async (e: React.FormEvent) => {
@@ -266,7 +270,7 @@ export function RequestListingModal({ onClose }: Props) {
       status: 'pending',
       latitude: form.latitude ? parseFloat(form.latitude) : null,
       longitude: form.longitude ? parseFloat(form.longitude) : null,
-      maps_link: mapsLink || null,
+      maps_link: null,
       amenities: amenities.length > 0 ? amenities : null,
       submitter_user_id: user?.id ?? null,
     }).select('id').single();
@@ -454,60 +458,35 @@ export function RequestListingModal({ onClose }: Props) {
               <MapPin className={`w-3.5 h-3.5 shrink-0 ${errors.location ? 'text-destructive' : 'text-primary'}`} />
               <p className={`text-xs font-semibold ${errors.location ? 'text-destructive' : 'text-foreground'}`}>Shop Location</p>
             </div>
-            {hasCoords && (
-              <div className="mx-4 mb-3 px-3 py-2 rounded-lg flex items-center justify-between gap-2"
-                style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
-                <span className="text-[11px] font-mono text-foreground truncate">📍 {form.latitude}, {form.longitude}</span>
-                <button type="button" onClick={clearLocation} className="shrink-0 text-xs text-destructive font-semibold hover:opacity-70">Clear</button>
-              </div>
-            )}
-            {!hasCoords && (
-              <div className="px-4 pb-4 space-y-3">
-                <div>
-                  <p className="text-[11px] font-semibold text-foreground mb-1 flex items-center gap-1"><Link2 className="w-3 h-3" />Paste Google Maps link</p>
-                  <p className="text-[10px] text-muted-foreground mb-2 leading-relaxed">
-                    Open Google Maps → find your shop → tap <strong>Share</strong> → <strong>Copy link</strong> → paste below. If you get a short link, open it first and copy the full URL.
-                  </p>
-                  <div className="flex gap-2">
-                    <input value={mapsLinkInput} onChange={(e) => { setMapsLinkInput(e.target.value); setMapsLinkError(''); setParsedPreview(null); }}
-                      className={inputCls + ' text-xs flex-1' + (mapsLinkError ? ' border-destructive' : '')} placeholder="https://www.google.com/maps/place/..." />
-                    <button type="button" onClick={handleExtractFromLink} disabled={!mapsLinkInput.trim()}
-                      className="shrink-0 px-3 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
-                      style={{ background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary))' }}>Extract</button>
-                  </div>
-                  {mapsLinkError && <p className="text-[11px] text-destructive mt-1.5 leading-relaxed">{mapsLinkError}</p>}
+            <div className="px-4 pb-4 space-y-2.5">
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Tap on the map to drop a pin at your shop. Drag the pin to fine-tune, or use the GPS button.
+              </p>
+              <LocationMapPicker
+                value={hasCoords ? { lat: parseFloat(form.latitude), lng: parseFloat(form.longitude) } : null}
+                onChange={handleMapPick}
+                initialCenter={mapInitialCenter ?? MUKTAINAGAR_CENTER}
+                height={220}
+              />
+              {hasCoords ? (
+                <div className="px-3 py-2 rounded-lg flex items-center justify-between gap-2"
+                  style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
+                  <span className="text-[11px] font-mono text-foreground truncate">📍 {form.latitude}, {form.longitude}</span>
+                  <button type="button" onClick={clearLocation} className="shrink-0 text-xs text-destructive font-semibold hover:opacity-70">Clear</button>
                 </div>
-                {parsedPreview && (
-                  <div className="rounded-lg px-3 py-2.5 space-y-2"
-                    style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.25)' }}>
-                    <p className="text-xs font-semibold text-foreground">📍 Found: {parsedPreview.lat.toFixed(6)}, {parsedPreview.lng.toFixed(6)}</p>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <a href={`https://www.google.com/maps?q=${parsedPreview.lat},${parsedPreview.lng}`} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline">
-                        <ExternalLink className="w-3 h-3" />Verify on Maps
-                      </a>
-                      <span className="text-muted-foreground text-[11px]">·</span>
-                      <button type="button" onClick={confirmLocation}
-                        className="text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors"
-                        style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}>
-                        ✓ Use this location
-                      </button>
-                      <button type="button" onClick={() => { setParsedPreview(null); setMapsLinkError(''); }}
-                        className="text-[11px] font-semibold text-muted-foreground hover:text-foreground">✕</button>
-                    </div>
-                  </div>
-                )}
-                <div className="flex items-center gap-2"><div className="flex-1 h-px bg-border" /><span className="text-[10px] text-muted-foreground font-medium">or use GPS</span><div className="flex-1 h-px bg-border" /></div>
-                <button type="button" onClick={handleGetLocation} disabled={locating}
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-60 border border-border"
-                  style={{ background: 'hsl(var(--muted))', color: 'hsl(var(--foreground))' }}>
-                  {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5 text-primary" />}
-                  {locating ? 'Getting GPS location…' : 'Use my GPS location'}
-                </button>
-              </div>
-            )}
+              ) : (
+                <p className="text-[11px] text-muted-foreground italic">No location picked yet.</p>
+              )}
+              <button type="button" onClick={handleGetLocation} disabled={locating}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-60 border border-border"
+                style={{ background: 'hsl(var(--muted))', color: 'hsl(var(--foreground))' }}>
+                {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5 text-primary" />}
+                {locating ? 'Getting GPS location…' : 'Use my GPS location'}
+              </button>
+            </div>
           </div>
           {errors.location && <p className="text-xs text-destructive mt-1 flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" />{errors.location}</p>}
+
 
           {/* ── Section: Schedule ─────────────────────────────── */}
           <SectionDivider label="Schedule" />
