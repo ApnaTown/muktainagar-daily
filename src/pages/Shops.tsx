@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -103,14 +105,8 @@ export default function Shops() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, availability, verifiedOnly, selectedAreas, selectedCategories, page]);
 
-  useEffect(() => {
-    if (debouncedSearch) {
-      document.title = `"${debouncedSearch}" — Muktainagar Daily`;
-    } else {
-      document.title = 'All Shops — Muktainagar Daily';
-    }
-    return () => { document.title = 'Muktainagar Daily — Local Business Directory'; };
-  }, [debouncedSearch]);
+  // Per-route title is now declarative via <PageSeo> below — no more document.title hacks.
+
 
   // Sync sheet state when drawer opens
   useEffect(() => {
