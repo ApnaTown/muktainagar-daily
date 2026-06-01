@@ -52,7 +52,7 @@ export default function MyShop() {
   const shop = useMemo(() => ownedShops?.find((s: any) => s.id === selectedId), [ownedShops, selectedId]);
 
   if (loading) return <Centered>Loading…</Centered>;
-  if (!user) { navigate('/auth?next=/my-shop'); return null; }
+  if (!user) return <RedirectToAuth />;
   const hasOwnership = isShopkeeper || isAdmin;
   const hasRequests  = myRequests.length > 0;
   if (!hasOwnership && !hasRequests && !reqLoading) {
@@ -390,4 +390,10 @@ function Centered({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
+}
+
+function RedirectToAuth() {
+  const navigate = useNavigate();
+  useEffect(() => { navigate('/auth?next=/my-shop', { replace: true }); }, [navigate]);
+  return <Centered>Redirecting…</Centered>;
 }
