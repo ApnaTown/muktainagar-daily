@@ -253,7 +253,7 @@ export function RequestListingModal({ onClose }: Props) {
       latitude: form.latitude ? parseFloat(form.latitude) : null,
       longitude: form.longitude ? parseFloat(form.longitude) : null,
       maps_link: null,
-      amenities: amenities.length > 0 ? amenities : null,
+      amenities: amenities,
       submitter_user_id: user?.id ?? null,
     }).select('id').single();
     setSaving(false);
