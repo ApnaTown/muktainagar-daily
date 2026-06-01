@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSmartBack } from '@/hooks/useSmartBack';
 import { ShopCard } from '@/components/ShopCard';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 
 export default function SavedShops() {
   const { user, loading } = useAuth();
@@ -17,10 +19,8 @@ export default function SavedShops() {
     if (!loading && !user) navigate('/auth?redirect=/saved-shops', { replace: true });
   }, [user, loading, navigate]);
 
-  useEffect(() => {
-    document.title = 'Saved Shops — Muktainagar Daily';
-    return () => { document.title = 'Muktainagar Daily — Local Business Directory'; };
-  }, []);
+  // Title + noindex handled by <PageSeo> below (private surface — should not be indexed).
+
 
   const { data: shops, isLoading } = useQuery({
     queryKey: ['saved-shops', user?.id],
@@ -48,6 +48,8 @@ export default function SavedShops() {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSeo title="Saved Shops — Muktainagar Daily" path="/saved-shops" noindex />
+
       <header className="bg-primary text-primary-foreground px-4 py-4 sticky top-0 z-10 shadow-md">
         <div className="max-w-lg mx-auto flex items-center gap-3">
           <button

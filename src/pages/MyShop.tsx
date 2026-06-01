@@ -1,4 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -71,6 +73,8 @@ export default function MyShop() {
 
   return (
     <div className="min-h-screen bg-muted">
+      <PageSeo title="My Shop — Muktainagar Daily" path="/my-shop" noindex />
+
       <header className="bg-primary text-primary-foreground px-4 py-3 flex items-center gap-2 shadow-md">
         <button onClick={() => navigate('/')} className="p-1 hover:bg-primary-foreground/10 rounded-lg">
           <ArrowLeft className="w-5 h-5" />

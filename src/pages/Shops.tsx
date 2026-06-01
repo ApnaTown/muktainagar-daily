@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -103,14 +105,8 @@ export default function Shops() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, availability, verifiedOnly, selectedAreas, selectedCategories, page]);
 
-  useEffect(() => {
-    if (debouncedSearch) {
-      document.title = `"${debouncedSearch}" — Muktainagar Daily`;
-    } else {
-      document.title = 'All Shops — Muktainagar Daily';
-    }
-    return () => { document.title = 'Muktainagar Daily — Local Business Directory'; };
-  }, [debouncedSearch]);
+  // Per-route title is now declarative via <PageSeo> below — no more document.title hacks.
+
 
   // Sync sheet state when drawer opens
   useEffect(() => {
@@ -342,6 +338,23 @@ export default function Shops() {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSeo
+        title={
+          debouncedSearch
+            ? `"${debouncedSearch}" — Search Muktainagar Daily`
+            : selectedCategories.length === 1
+            ? `${selectedCategories[0]} in Muktainagar — Muktainagar Daily`
+            : 'All Shops in Muktainagar — Muktainagar Daily'
+        }
+        description={
+          debouncedSearch
+            ? `Search results for "${debouncedSearch}" in Muktainagar's local business directory.`
+            : 'Browse all local shops and services in Muktainagar. Filter by category, area, and open now.'
+        }
+        path={selectedCategories.length === 1 ? `/shops?category=${encodeURIComponent(selectedCategories[0])}` : '/shops'}
+        noindex={!!debouncedSearch}
+      />
+
       <header className="bg-primary text-primary-foreground px-4 py-4 sticky top-0 z-10 shadow-md">
         <div className="max-w-lg mx-auto">
           {/* Title row */}

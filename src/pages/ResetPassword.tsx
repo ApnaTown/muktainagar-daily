@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -47,6 +49,8 @@ export default function ResetPassword() {
 
   return (
     <div className="min-h-screen bg-muted flex items-center justify-center px-4 py-8">
+      <PageSeo title="Reset Password — Muktainagar Daily" path="/reset-password" noindex />
+
       <div className="w-full max-w-sm">
         <div className="text-center mb-6">
           <div className="flex items-center justify-center gap-2 mb-1.5">

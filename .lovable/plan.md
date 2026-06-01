@@ -1,111 +1,83 @@
-## Goal
-Audit the admin area (`AdminDashboard` and all `src/components/admin/*` tabs/modals), fix issues found, and significantly upgrade the mobile/responsive UX. Strictly frontend; no DB, RPC, RLS, or types changes.
+# SEO + Prerendering Plan
 
-## Audit findings (issues + glitches)
+Two coordinated passes: **(A) per-route SEO** so each page ships correct meta/canonical/structured data, and **(B) build-time prerendering** so crawlers and first-paint get real HTML instead of an empty `<div id="root">`.
 
-### Bugs / inconsistencies
-1. **Dead file** — `src/components/admin/OwnersTab.tsx` still exists but is no longer referenced (Inbox owns owners now). Remove to prevent confusion.
-2. **Stats label vs. badge mismatch** — `StatCard "Pending"` shows only `stats.pending` (listing requests), but Inbox tab badge sums `pending + claims`. Numbers visibly disagree.
-3. **Verified toggle hidden on mobile** — `ShopsTab` puts the Verified column behind `hidden lg:table-cell`, so admins on phones cannot verify/unverify a shop at all (a core action).
-4. **Header row overflow on small screens** — `ShopsTab` header has Search + Filter + Import + Export + Speed Add + Add Shop. They wrap into 3 lines on ≤640px; the search input has a fixed `w-44` that crowds the row. Same crowding pattern in `CategoriesTab` and `AnalyticsTab`.
-5. **Tables not mobile-friendly** — `ShopsTab` / `CategoriesTab` / `AnalyticsTab` use `<table>` with `overflow-x-auto`. On 360–414px screens this forces horizontal scroll and tiny tap targets for the action icons.
-6. **Action icons can clip** — long shop names push the right-side icon group; on narrow widths the Trash icon can be hidden behind the scroll edge.
-7. **Toggle without confirmation** — clicking the Active pill instantly toggles visibility (mutation fires on first tap). One stray tap on mobile hides a shop publicly. Same for Verified.
-8. **Inbox subtab pills wrap awkwardly** at 360px — "Listing Requests" + badge clips. Order also doesn't auto-promote the branch with the highest pending count after first render.
-9. **Stats grid drops "Claims"** — there's no stat for pending claims, even though the Inbox badge surfaces them.
-10. **Top bar email cramped** — `max-w-[160px]` truncates aggressively on tablets; sign-out button label disappears below `sm`. No quick way to see *which admin* is signed in on mobile.
-11. **Empty-state inconsistency** — DataQuality and Inbox use different empty-state styles than Shops/Categories.
-12. **Phone numbers not tappable** in the admin Shops list — admins on mobile would benefit from `tel:` on the small phone line under the shop name.
-13. **No sticky table header** — long lists lose context after scrolling a few rows.
-14. **Skeleton mismatch** — generic `h-16` shimmer doesn't match the actual row layout, causing layout shift when data lands.
+## A. Per-route SEO
 
-### UX gaps (mobile)
-- No card view of shops on phones (current table is the only render).
-- No floating Add button — primary action sits behind a horizontally scrolling toolbar.
-- No quick-filter chips (Active / Hidden / Verified / Unclaimed / Missing image).
-- No bulk-select for activate/verify/delete.
-- Stats are decorative, not actionable (can't tap "Pending" to jump to that branch).
+### A1. Install `react-helmet-async`
+Wrap `<HelmetProvider>` once in `src/main.tsx` (outside `<BrowserRouter>` is fine since `BrowserRouter` lives in `App.tsx`).
 
-## Plan
+Remove `<link rel="canonical">` from `index.html` (each route will own its canonical via Helmet — preventing duplicate canonicals).
 
-### A. Cleanup & bug fixes (frontend only)
-1. Delete `src/components/admin/OwnersTab.tsx` (orphan).
-2. `AdminDashboard.tsx`
-   - Replace single "Pending" stat with two stat tiles ("Requests" and "Claims"), both **clickable** to jump straight into the matching Inbox branch (set tab + sessionStorage `admin-inbox-branch`).
-   - Make every StatCard tappable where it makes sense (Total → Shops tab, Categories → Categories tab, etc.).
-   - Promote a small "signed in as" chip with first letter avatar; show full email in a popover on tap.
-3. Fix the Inbox tab badge / stat-card disagreement.
-4. Add a confirm step (small inline "Tap again to confirm" pattern, 2s window) before toggling `is_active` / `is_verified` in `ShopsTab` to prevent accidental hides on touch.
+### A2. Replace `document.title` effects with `<Helmet>`
+Convert these existing manual title hacks to declarative Helmet blocks:
+- `src/pages/Home.tsx` — homepage meta + `WebSite` + `Organization` JSON-LD with `potentialAction` SearchAction
+- `src/pages/Shops.tsx` — dynamic title for search/category/area filters, `noindex` when a search query is present (avoid thin-result indexing)
+- `src/pages/ShopDetail.tsx` — title, description (from shop name + area + category), canonical, og:title/description/image (shop image if present), and **`LocalBusiness` JSON-LD** with name, address, telephone, geo, openingHoursSpecification, image
+- `src/pages/SavedShops.tsx` — already private; add `<meta name="robots" content="noindex">`
+- `src/pages/Auth.tsx`, `MyShop.tsx`, `AdminDashboard.tsx`, `AdminLogin.tsx`, `ResetPassword.tsx` — `noindex` (private/auth surfaces shouldn't appear in search)
 
-### B. Responsive layout overhaul
-1. Build a tiny shared `<AdminToolbar>` wrapper that:
-   - Renders a single-row search + filter strip on mobile (full-width search, filter as icon-button opening a sheet).
-   - Collapses Import/Export/Speed Add/Add into an overflow `…` menu on `<sm`, while keeping the **primary action** (Add Shop) as a visible FAB-style pill at the bottom-right of the page on mobile.
-2. Replace tables with a **dual renderer**:
-   - `≥md`: existing table (with sticky header, `position: sticky; top: 0`).
-   - `<md`: card list — each shop/category renders as a compact card with image thumb, name, area, status pills, verified pill, and an actions row at the bottom (Edit / Verify / Hide / Delete) with proper 44px tap targets. Verified action becomes accessible on mobile.
-3. Make admin top bar collapse on `<sm` to: logo + tab title + a single overflow menu (Home, Email, Sign out) using existing `dropdown-menu`.
+### A3. Dynamic `sitemap.xml` from Supabase
+Create `scripts/generate-sitemap.ts` that:
+- Hits Supabase REST with the anon key (read from `.env`) for active shops + active categories
+- Emits one `<url>` per: `/`, `/shops`, `/saved-shops` (excluded), `/shop/{id}` for each active shop, `/shops?category={name}` for each active category
+- Writes `public/sitemap.xml` with project domain `https://muktainagar-daily.lovable.app`
+- Wire as `predev` + `prebuild` npm scripts via `bunx tsx`
 
-### C. Mobile UX enhancements
-1. **Quick-filter chips** above the Shops list: All · Active · Hidden · Verified · Unverified · Unclaimed · No image. Persist in URL hash for shareable admin links.
-2. **Floating Action Button** on `<md` for the most common per-tab action (Add Shop / Add Category / Direct Assign / Refresh Analytics).
-3. **Bulk select** in card mode: long-press / checkbox to multi-select, then bulk Activate / Hide / Verify / Delete via a bottom action bar.
-4. **Skeleton parity**: shimmer cards mirror the real card layout; tables use row-shaped shimmer (avatar + 2 lines + pill).
-5. **Tappable phones** in admin rows (`tel:` link, prevents row click bubbling).
-6. **Inbox polish**:
-   - Sub-tabs become an icon+label pill row that horizontally snaps; the active branch fades a subtle accent underline.
-   - Empty states get a friendly illustration + CTA ("No claims to review – tap to refresh").
-   - Pending Claims & Listing Requests cards: swap to single-column card with bigger, easier-to-hit Approve/Reject buttons; Approve/Reject confirm step is already there for reject — add an inline 2-tap approve to prevent slips.
-7. **Visual signal pills** on shop cards: 🛡 verified, 🟢 active, 🔒 claimed, 📷 has image, 📍 has coords. Quick scannability.
-8. **Pull-to-refresh hint** on the Shops/Inbox lists by re-using react-query refetch on a small "Updated 2 min ago · Refresh" header strip.
-9. **Dark-on-light tab bar with active accent** — consistent semantic tokens, no hard-coded colors.
-10. **Motion**: subtle `data-[state]` transitions on stat tiles and chips using existing tailwind classes (no new deps).
+Update `public/robots.txt` to add a `Sitemap:` directive.
 
-### D. Consistency & polish
-- All admin buttons use the same primary/secondary/destructive variants drawn from semantic tokens (`bg-primary`, `bg-card`, `bg-destructive/10`, etc.) — no inline hex.
-- Single shared `<EmptyState icon label hint cta>` component used by every tab.
-- Focus rings and 44px min tap target on every interactive element.
-- Add `aria-label` to every icon-only button (Edit, Delete, Verify, Reassign, Revoke, Approve, Reject).
+### A4. JSON-LD details
+- **Home**: `WebSite` + `Organization` (sitewide identity)
+- **Shop detail**: `LocalBusiness` per shop — gives Google rich-result eligibility for the local pack, which is the highest-leverage SEO win for a hyperlocal directory
 
-## Technical details
+## B. Build-time prerendering
 
-Files to create
-```
-src/components/admin/_shared/AdminToolbar.tsx
-src/components/admin/_shared/EmptyState.tsx
-src/components/admin/_shared/StatusPills.tsx
-src/components/admin/_shared/ShopCard.tsx          (mobile card)
-src/components/admin/_shared/CategoryCard.tsx      (mobile card)
-src/components/admin/_shared/QuickFilters.tsx
-src/components/admin/_shared/BulkActionBar.tsx
-src/components/admin/_shared/AdminFab.tsx
-```
+This is the closest equivalent to Astro's static output on this stack. Three plausible tools — only **one** will work reliably in Lovable's build sandbox:
 
-Files to modify
-```
-src/pages/AdminDashboard.tsx          (stat tiles, sub-tab jump, mobile top bar)
-src/components/admin/ShopsTab.tsx     (cards on mobile, chips, fab, sticky header)
-src/components/admin/CategoriesTab.tsx
-src/components/admin/AnalyticsTab.tsx (toolbar split, sticky header)
-src/components/admin/InboxTab.tsx     (sub-tab polish, empty states, bigger CTAs)
-src/components/admin/DataQualityTab.tsx (empty-state component reuse)
-```
+1. **`vite-plugin-prerender`** (uses Puppeteer) — needs Chromium binary; usually fails in restricted build envs
+2. **`react-snap`** — same Puppeteer constraint
+3. **Manual static shell injection** — build script reads `dist/index.html` after build, fetches top shops/categories from Supabase, and writes per-route static HTML files (`dist/shop/{id}/index.html`) with the SPA shell + injected `<title>`/`<meta>`/JSON-LD/initial-render markup, so crawlers and social previewers get real metadata without executing JS
 
-Files to delete
-```
-src/components/admin/OwnersTab.tsx
-```
+**Recommendation: option 3** — it's the only approach that is guaranteed to work in Lovable's build pipeline and on the Lovable hosting CDN (which serves static files from `dist/`). It gives crawlers per-route HTML with correct meta + JSON-LD; once the JS hydrates, the user gets the normal SPA experience.
 
-No changes to: any `*.sql`, `supabase/`, edge functions, Supabase client, types, auth, or `.env`. All data fetching paths and RPCs are preserved exactly as today.
+### B1. Prerender script (`scripts/prerender.ts`)
+Runs as `postbuild`:
+- Read `dist/index.html` as the shell template
+- Fetch all active shops + categories from Supabase (anon key)
+- For each route to prerender (`/`, `/shops`, `/shop/{id}`, `/shops?category={name}`):
+  - Clone the shell
+  - Inject route-specific `<title>`, `<meta name="description">`, `<link rel="canonical">`, `<meta property="og:*">`, and JSON-LD into `<head>`
+  - Write to `dist/{route}/index.html`
+- Lovable's CDN serves these files directly, so a crawler hitting `/shop/abc123` gets static HTML with correct meta + LocalBusiness JSON-LD before any JS runs
 
-## Out of scope (intentionally)
-- Any DB migration, RPC, RLS, or types change.
-- Public site (Home / Shops / ShopDetail) — touched only if a shared admin component happens to be reused there (it won't here).
-- Adding new dependencies.
+### B2. Honest constraints
+- This is **static meta injection**, not full DOM prerendering. The body still shows the splash skeleton until React hydrates — but crawlers and social previewers (LinkedIn, Slack, Facebook) read the head, which is what matters for SEO and shareable links.
+- For truly HTML-rendered content the project would need SSR (TanStack Start, Next.js, Astro) which is not supported on this stack.
+- Sitemap and prerender both depend on Supabase being reachable at build time with the anon key. The anon key is already in `.env`.
 
-## Verification
-- Manually walk all 5 admin tabs at 360, 414, 768, 1024, 1280 widths.
-- Verify Inbox stat numbers === Inbox tab badge.
-- Verify Verified toggle works on mobile (now in card actions).
-- Verify Add Shop is reachable in one tap on mobile (FAB).
-- Confirm no console errors and no network/RPC behavior change.
+## Files
+
+**New**
+- `scripts/generate-sitemap.ts`
+- `scripts/prerender.ts`
+- (optional) `src/components/seo/PageSeo.tsx` — small wrapper around Helmet to dedupe the boilerplate
+
+**Edited**
+- `package.json` — add `react-helmet-async`, `tsx` (dev); add `predev`/`prebuild`/`postbuild` scripts
+- `src/main.tsx` — wrap with `<HelmetProvider>`
+- `index.html` — drop the per-route `canonical` (keep sitewide og defaults as fallback)
+- `public/robots.txt` — add `Sitemap:` line
+- `src/pages/Home.tsx`, `Shops.tsx`, `ShopDetail.tsx`, `SavedShops.tsx`, `Auth.tsx`, `MyShop.tsx`, `AdminDashboard.tsx`, `AdminLogin.tsx`, `ResetPassword.tsx` — replace `document.title` effects with `<Helmet>` blocks (admin/auth pages get `noindex`)
+
+## Out of scope (not changing)
+- No business-logic changes
+- No DB migrations (anon read access already exists for active shops/categories)
+- No PWA / service-worker changes
+- No design changes
+- No new UI components beyond the SEO wrapper
+
+## Verification after build
+- `dist/sitemap.xml` exists and lists all active shops
+- `dist/shop/{id}/index.html` exists with correct `<title>` and LocalBusiness JSON-LD
+- View-source on a published shop URL shows the meta tags before JS runs
+- Run the SEO scanner from the SEO tab to confirm findings resolve
