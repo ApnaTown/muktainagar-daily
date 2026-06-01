@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -59,6 +61,8 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-muted">
+      <PageSeo title="Admin — Muktainagar Daily" path="/admin" noindex />
+
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-primary text-primary-foreground px-4 py-3 flex items-center justify-between gap-2 shadow-md">
         <div className="flex items-center gap-2 min-w-0">

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useNavigate, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { MapPin, Mail, Lock, User as UserIcon, ArrowLeft, CheckCircle2 } from 'lucide-react';
@@ -77,6 +79,8 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen bg-muted flex items-center justify-center px-4 py-8">
+      <PageSeo title="Sign in — Muktainagar Daily" path="/auth" noindex />
+
       <div className="w-full max-w-sm">
         {/* Brand header */}
         <div className="text-center mb-6">
