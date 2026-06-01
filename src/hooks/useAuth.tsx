@@ -69,18 +69,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    // Track the last user id we fetched roles for so we don't double-fetch
+    // when both `onAuthStateChange` (INITIAL_SESSION) and `getSession()`
+    // resolve on mount with the same user. The duplicate work was causing
+    // user-dependent queries (e.g. ShopDetail's claim/owner checks) to
+    // refetch on initial load, which looked like the page was loading twice.
+    let lastUserId: string | null | undefined = undefined;
+    const syncSession = (session: Session | null) => {
       setSession(session);
       setUser(session?.user ?? null);
-      fetchRoles(session?.user?.id);
+      const nextId = session?.user?.id ?? null;
+      if (nextId !== lastUserId) {
+        lastUserId = nextId;
+        fetchRoles(nextId ?? undefined);
+      }
       setLoading(false);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      syncSession(session);
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      fetchRoles(session?.user?.id);
-      setLoading(false);
+      syncSession(session);
     });
 
     return () => subscription.unsubscribe();

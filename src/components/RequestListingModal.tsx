@@ -71,12 +71,10 @@ export function RequestListingModal({ onClose }: Props) {
   });
   const [amenities, setAmenities] = useState<string[]>([]);
 
-  // Best-effort initial map center captured once on mount via the browser's
-  // geolocation API. The map can render before this resolves — it just falls
-  // back to Muktainagar in the meantime.
-  const [mapInitialCenter, setMapInitialCenter] = useState<Coords | null>(null);
-
-
+  // The embedded map always opens centred on Muktainagar so the user has a
+  // predictable starting view. They can tap "Use my GPS location" below the
+  // map if they want to jump to their current position.
+  const mapInitialCenter: Coords = MUKTAINAGAR_CENTER;
 
   const [errors, setErrors]     = useState<Record<string, string>>({});
   const [saving, setSaving]     = useState(false);
@@ -199,22 +197,6 @@ export function RequestListingModal({ onClose }: Props) {
   };
 
   /* ── Location ───────────────────────────────────────────────── */
-  // On mount, try to capture the user's current position once so the embedded
-  // map can open centred on them. Silent fallback to Muktainagar otherwise.
-  useEffect(() => {
-    if (!navigator.geolocation) return;
-    let cancelled = false;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (cancelled) return;
-        setMapInitialCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      },
-      () => { /* ignore — map will use Muktainagar fallback */ },
-      { timeout: 8000, maximumAge: 60000 },
-    );
-    return () => { cancelled = true; };
-  }, []);
-
   const handleGetLocation = () => {
     if (!navigator.geolocation) { toast.error('Your browser does not support location access'); return; }
     setLocating(true);
