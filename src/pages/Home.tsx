@@ -156,14 +156,19 @@ export default function Home() {
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Open the "List a new shop" modal when arriving with ?list-shop=1
-  // (used by the profile drawer entry and the post-signin redirect).
+  // Open the "List a new shop" modal when arriving with a pending flag
+  // (set by the profile drawer / post-signin redirect) or legacy ?list-shop=1.
   useEffect(() => {
-    if (searchParams.get('list-shop') === '1') {
+    const fromFlag = sessionStorage.getItem('pendingOpenListShop') === '1';
+    const fromQuery = searchParams.get('list-shop') === '1';
+    if (fromFlag || fromQuery) {
+      sessionStorage.removeItem('pendingOpenListShop');
       setShowRequestModal(true);
-      const next = new URLSearchParams(searchParams);
-      next.delete('list-shop');
-      setSearchParams(next, { replace: true });
+      if (fromQuery) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('list-shop');
+        setSearchParams(next, { replace: true });
+      }
     }
   }, [searchParams, setSearchParams]);
 

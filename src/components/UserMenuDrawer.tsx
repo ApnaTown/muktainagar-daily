@@ -211,14 +211,25 @@ export function UserMenuDrawer() {
               label="List a New Shop"
               desc="Add your business to the directory"
               onClick={() => {
+                // Close the drawer first; wait for Vaul to finish its history
+                // cleanup before navigating or dispatching, otherwise Vaul's
+                // internal history.back() races with our navigation and reverts
+                // the URL — which made the modal flash open then disappear.
                 setOpen(false);
-                if (user) {
-                  navigate('/?list-shop=1');
-                  // Ensure the modal opens even if we were already on '/?list-shop=1'
-                  setTimeout(() => window.dispatchEvent(new CustomEvent('open-list-shop-modal')), 0);
-                } else {
-                  navigate('/auth?next=' + encodeURIComponent('/?list-shop=1'));
-                }
+                const openModal = () => {
+                  if (user) {
+                    if (window.location.pathname !== '/') {
+                      sessionStorage.setItem('pendingOpenListShop', '1');
+                      navigate('/');
+                    } else {
+                      window.dispatchEvent(new CustomEvent('open-list-shop-modal'));
+                    }
+                  } else {
+                    sessionStorage.setItem('pendingOpenListShop', '1');
+                    navigate('/auth?next=/');
+                  }
+                };
+                window.setTimeout(openModal, 320);
               }}
             />
             <MenuRow
