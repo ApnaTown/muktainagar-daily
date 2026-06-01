@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -59,19 +59,54 @@ export function LocationMapPicker({ value, onChange, initialCenter, height = 220
 
   const activeCenter = value ?? initialCenter ?? null;
 
+  const [layer, setLayer] = useState<'street' | 'satellite'>('satellite');
+
   return (
-    <div className="rounded-lg overflow-hidden border border-border" style={{ height }}>
+    <div className="relative rounded-lg overflow-hidden border border-border" style={{ height }}>
+      <div className="absolute top-2 right-2 z-[400] flex rounded-md overflow-hidden shadow-md border border-border bg-card text-xs font-semibold">
+        <button
+          type="button"
+          onClick={() => setLayer('street')}
+          className={`px-2.5 py-1 ${layer === 'street' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
+        >
+          Map
+        </button>
+        <button
+          type="button"
+          onClick={() => setLayer('satellite')}
+          className={`px-2.5 py-1 border-l border-border ${layer === 'satellite' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
+        >
+          Satellite
+        </button>
+      </div>
       <MapContainer
         center={[startCenter.lat, startCenter.lng]}
         zoom={startZoom}
         scrollWheelZoom
         style={{ height: '100%', width: '100%' }}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-        />
+        {layer === 'street' ? (
+          <TileLayer
+            key="street"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            maxZoom={19}
+          />
+        ) : (
+          <>
+            <TileLayer
+              key="sat"
+              attribution='Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+              maxZoom={19}
+            />
+            <TileLayer
+              key="sat-labels"
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+              maxZoom={19}
+            />
+          </>
+        )}
         <ClickCapture onPick={onChange} />
         {activeCenter && <Recenter center={activeCenter} zoom={value ? 16 : undefined} />}
         {value && (
