@@ -1,4 +1,6 @@
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { PageSeo } from '@/components/seo/PageSeo';
+
 import { useSmartBack } from '@/hooks/useSmartBack';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
@@ -65,12 +67,8 @@ export default function ShopDetail() {
     }
   }, [shop, id, navigate]);
 
-  useEffect(() => {
-    if (shop?.name) {
-      document.title = `${shop.name} — Muktainagar Daily`;
-      return () => { document.title = 'Muktainagar Daily — Local Business Directory'; };
-    }
-  }, [shop?.name]);
+  // Per-route SEO (title/meta/JSON-LD) is rendered declaratively via <PageSeo> below.
+
 
   // Auto-open claim modal when ?claim=1 (after sign-in deep-link)
   useEffect(() => {
