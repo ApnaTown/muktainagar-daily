@@ -15,6 +15,7 @@ import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
+import { useInvalidateTranslations } from '@/hooks/useTranslationsCache';
 
 type DupeShopInfo = {
   id: string; name: string; phone: string; area: string | null;
@@ -62,6 +63,13 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
   const [errors, setErrors]           = useState<Record<string, string>>({});
   const [dupePhoneShop, setDupePhoneShop] = useState<DupeShopInfo | null>(null);
   const [pendingSave, setPendingSave] = useState<(() => Promise<void>) | null>(null);
+
+  // Marathi translation fields (kept in sibling shop_translations table).
+  const [mr, setMr] = useState({
+    name: '', description: '', address: '', area: '', sub_area: '', keywords: '',
+  });
+  const [showMr, setShowMr] = useState(false);
+  const invalidateTx = useInvalidateTranslations();
 
   const [mapsLinkInput, setMapsLinkInput] = useState('');
   const [mapsLinkError, setMapsLinkError] = useState('');
