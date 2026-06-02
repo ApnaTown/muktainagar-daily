@@ -449,7 +449,7 @@ export default function Shops() {
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              Filters
+              {t('shops.filters')}
               {activeFilterCount > 0 && (
                 <span className="bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold leading-none">
                   {activeFilterCount}
@@ -769,10 +769,10 @@ export default function Shops() {
       <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="flex items-center justify-between px-5 pt-4 pb-2">
-            <DrawerTitle className="text-base font-bold">Filters</DrawerTitle>
+            <DrawerTitle className="text-base font-bold">{t('filters.title')}</DrawerTitle>
             {(sheetAvailability !== 'all' || sheetAreas.length > 0 || sheetCategories.length > 0 || sheetVerifiedOnly) && (
               <button onClick={handleClearAll} className="text-sm text-primary font-semibold hover:opacity-70">
-                Clear all
+                {t('filters.clearAll')}
               </button>
             )}
           </DrawerHeader>
@@ -780,7 +780,7 @@ export default function Shops() {
           <div className="overflow-y-auto px-5 pb-6 space-y-6">
             {/* Availability */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">Availability</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">{t('filters.availability')}</p>
               <div className="flex gap-2">
                 {(['all', 'open', 'closed'] as AvailabilityFilter[]).map((opt) => (
                   <button
@@ -792,7 +792,7 @@ export default function Shops() {
                         : 'bg-card text-foreground border-border hover:border-primary/40'
                     }`}
                   >
-                    {opt === 'all' ? 'All' : opt === 'open' ? '🟢 Open' : '🔴 Closed'}
+                    {opt === 'all' ? t('shops.filter.all') : opt === 'open' ? `🟢 ${t('shops.filter.open')}` : `🔴 ${t('shops.filter.closed')}`}
                   </button>
                 ))}
               </div>
@@ -803,7 +803,7 @@ export default function Shops() {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Area / Locality
+                    {t('filters.areaLocality')}
                     {sheetAreas.length > 0 && (
                       <span className="ml-1.5 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
                         {sheetAreas.length}
@@ -812,7 +812,7 @@ export default function Shops() {
                   </p>
                   {sheetAreas.length > 0 && (
                     <button onClick={() => setSheetAreas([])} className="text-xs text-primary font-semibold hover:opacity-70">
-                      Clear
+                      {t('filters.clear')}
                     </button>
                   )}
                 </div>
