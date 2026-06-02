@@ -162,5 +162,23 @@
   "filters.apply": "Apply",
   "filters.showResults": "Show {count} results",
   "common.new": "New",
-  "shop.notFound.cta": "Back to shops"
+  "shop.notFound.cta": "Back to shops",
+
+  "error.codeLabel": "Error",
+  "error.goHome": "Go Home",
+  "error.goBack": "Go Back",
+  "error.400.title": "Bad Request",
+  "error.400.desc": "The request could not be understood. Please check your input and try again.",
+  "error.401.title": "Unauthorized",
+  "error.401.desc": "You need to sign in to access this page.",
+  "error.403.title": "Access Denied",
+  "error.403.desc": "You don't have permission to view this page.",
+  "error.404.title": "Page Not Found",
+  "error.404.desc": "The page you are looking for doesn't exist or has been moved.",
+  "error.500.title": "Something Went Wrong",
+  "error.500.desc": "We encountered an unexpected error. Please try again in a moment.",
+  "error.502.title": "Connection Error",
+  "error.502.desc": "Our servers are having trouble communicating. Please try again shortly.",
+  "error.503.title": "Service Unavailable",
+  "error.503.desc": "The service is temporarily down for maintenance. Please check back later."
 }

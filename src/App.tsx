@@ -17,6 +17,12 @@ import ResetPassword from "./pages/ResetPassword";
 import MyShop from "./pages/MyShop";
 import SavedShops from "./pages/SavedShops";
 import NotFound from "./pages/NotFound";
+import BadRequest from "./pages/BadRequest";
+import Unauthorized from "./pages/Unauthorized";
+import Forbidden from "./pages/Forbidden";
+import InternalError from "./pages/InternalError";
+import BadGateway from "./pages/BadGateway";
+import ServiceUnavailable from "./pages/ServiceUnavailable";
 import { useToast } from "@/hooks/use-toast";
 
 const queryClient = new QueryClient({
@@ -124,6 +130,12 @@ const App = () => (
             <Route path="/admin" element={<ProtectedRoute requireRole="admin"><AdminDashboard /></ProtectedRoute>} />
             <Route path="/my-shop" element={<ProtectedRoute><MyShop /></ProtectedRoute>} />
             <Route path="/saved-shops" element={<ProtectedRoute><SavedShops /></ProtectedRoute>} />
+            <Route path="/error/400" element={<BadRequest />} />
+            <Route path="/error/401" element={<Unauthorized />} />
+            <Route path="/error/403" element={<Forbidden />} />
+            <Route path="/error/500" element={<InternalError />} />
+            <Route path="/error/502" element={<BadGateway />} />
+            <Route path="/error/503" element={<ServiceUnavailable />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
