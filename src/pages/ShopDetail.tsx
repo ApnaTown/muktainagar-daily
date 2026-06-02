@@ -15,6 +15,8 @@ import { ImageLightbox } from '@/components/shared/ImageLightbox';
 import { useAuth } from '@/hooks/useAuth';
 import { formatTime, isShopOpen } from '@/lib/shopUtils';
 import { toast } from 'sonner';
+import { useT } from '@/i18n';
+import { useLocalizedShop, useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
 
 /** Fire-and-forget engagement log — never blocks the UI */
 async function logEngagement(shopId: string, eventType: 'call' | 'whatsapp') {
@@ -36,6 +38,8 @@ export default function ShopDetail() {
   const { user, isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
   const [showClaim, setShowClaim] = useState(false);
+  const { t } = useT();
+  const localizeCat = useLocalizeCategoryName();
 
   const { data: shop, isLoading } = useQuery({
     queryKey: ['shop', id],
@@ -44,7 +48,7 @@ export default function ShopDetail() {
       // Try slug first; fall back to id for legacy UUID links
       let query = supabase
         .from('shops')
-        .select('*, shop_categories(categories(name, icon, is_active))')
+        .select('*, shop_categories(category_id, categories(name, icon, is_active))')
         .eq('is_active', true);
 
       if (isUuid) {
