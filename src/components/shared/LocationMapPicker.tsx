@@ -60,6 +60,8 @@ export function LocationMapPicker({ value, onChange, initialCenter, height = 220
   const activeCenter = value ?? initialCenter ?? null;
 
   const [layer, setLayer] = useState<'street' | 'satellite'>('satellite');
+  const dragTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (dragTimer.current) window.clearTimeout(dragTimer.current); }, []);
 
   return (
     <div className="relative rounded-lg overflow-hidden border border-border" style={{ height }}>
@@ -114,7 +116,18 @@ export function LocationMapPicker({ value, onChange, initialCenter, height = 220
             position={[value.lat, value.lng]}
             draggable
             eventHandlers={{
+              drag: (e) => {
+                const m = e.target as L.Marker;
+                const p = m.getLatLng();
+                // Throttle: only emit when position changes by >~1m
+                const last = (m as unknown as { _lastEmit?: { lat: number; lng: number } })._lastEmit;
+                if (last && Math.abs(last.lat - p.lat) < 0.00001 && Math.abs(last.lng - p.lng) < 0.00001) return;
+                (m as unknown as { _lastEmit?: { lat: number; lng: number } })._lastEmit = { lat: p.lat, lng: p.lng };
+                if (dragTimer.current) window.clearTimeout(dragTimer.current);
+                dragTimer.current = window.setTimeout(() => onChange({ lat: p.lat, lng: p.lng }), 80);
+              },
               dragend: (e) => {
+                if (dragTimer.current) { window.clearTimeout(dragTimer.current); dragTimer.current = null; }
                 const m = e.target as L.Marker;
                 const p = m.getLatLng();
                 onChange({ lat: p.lat, lng: p.lng });

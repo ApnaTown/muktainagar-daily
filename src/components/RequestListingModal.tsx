@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Loader2, CheckCircle2, Store, MapPin, Navigation, Send, FlaskConical, ShieldCheck, LogIn } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -85,6 +85,8 @@ export function RequestListingModal({ onClose }: Props) {
   const [truthConfirmed, setTruthConfirmed] = useState(false);
   const [done, setDone]         = useState(false);
   const [locating, setLocating] = useState(false);
+  const [gpsMessage, setGpsMessage] = useState<string>('');
+  const [geocoding, setGeocoding] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
 
   const { data: categories = [] } = useQuery({
@@ -198,8 +200,12 @@ export function RequestListingModal({ onClose }: Props) {
 
   /* ── Location ───────────────────────────────────────────────── */
   const handleGetLocation = () => {
-    if (!navigator.geolocation) { toast.error('Your browser does not support location access'); return; }
+    if (!navigator.geolocation) {
+      setGpsMessage('Your browser does not support location access. Tap on the map to set it manually.');
+      return;
+    }
     setLocating(true);
+    setGpsMessage('');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         set('latitude', pos.coords.latitude.toFixed(6));
@@ -209,8 +215,13 @@ export function RequestListingModal({ onClose }: Props) {
       },
       (err) => {
         setLocating(false);
-        if (err.code === err.PERMISSION_DENIED) toast.error('Location permission denied.');
-        else toast.error('Could not get your location. Tap on the map to set it manually.');
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsMessage('Location permission denied. Tap on the map to set your shop location manually.');
+        } else if (err.code === err.POSITION_UNAVAILABLE) {
+          setGpsMessage('GPS unavailable right now. Tap on the map to drop a pin manually.');
+        } else {
+          setGpsMessage('Could not get your location. Tap on the map to set it manually.');
+        }
       },
       { timeout: 10000, maximumAge: 60000 }
     );
@@ -225,6 +236,45 @@ export function RequestListingModal({ onClose }: Props) {
   const clearLocation = () => {
     set('latitude', ''); set('longitude', '');
   };
+
+  /* ── Reverse geocode (Nominatim) — debounced, fills empty address/area ── */
+  const lastGeocodeKey = useRef<string>('');
+  useEffect(() => {
+    const lat = form.latitude;
+    const lng = form.longitude;
+    if (!lat || !lng) return;
+    const key = `${lat},${lng}`;
+    if (lastGeocodeKey.current === key) return;
+
+    const handle = window.setTimeout(async () => {
+      lastGeocodeKey.current = key;
+      try {
+        setGeocoding(true);
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+        const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+        if (!res.ok) return;
+        const data = await res.json() as {
+          display_name?: string;
+          address?: Record<string, string>;
+        };
+        const a = data.address ?? {};
+        const street = [a.road, a.neighbourhood, a.suburb].filter(Boolean).join(', ');
+        const locality = a.suburb || a.neighbourhood || a.village || a.town || a.city_district || a.city || '';
+        setForm((f) => ({
+          ...f,
+          address: f.address.trim() ? f.address : (street || data.display_name?.split(',').slice(0, 3).join(', ') || ''),
+          area: f.area.trim() ? f.area : (locality || ''),
+        }));
+      } catch {
+        /* silent — manual entry still works */
+      } finally {
+        setGeocoding(false);
+      }
+    }, 600);
+    return () => window.clearTimeout(handle);
+  }, [form.latitude, form.longitude]);
+
+
 
 
 
@@ -453,11 +503,20 @@ export function RequestListingModal({ onClose }: Props) {
               {hasCoords ? (
                 <div className="px-3 py-2 rounded-lg flex items-center justify-between gap-2"
                   style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.2)' }}>
-                  <span className="text-[11px] font-mono text-foreground truncate">📍 {form.latitude}, {form.longitude}</span>
+                  <span className="text-[11px] font-mono text-foreground truncate">
+                    📍 {form.latitude}, {form.longitude}
+                    {geocoding && <span className="ml-1 text-muted-foreground not-italic">· fetching address…</span>}
+                  </span>
                   <button type="button" onClick={clearLocation} className="shrink-0 text-xs text-destructive font-semibold hover:opacity-70">Clear</button>
                 </div>
               ) : (
                 <p className="text-[11px] text-muted-foreground italic">No location picked yet.</p>
+              )}
+              {gpsMessage && (
+                <div className="px-3 py-2 rounded-lg text-[11px] leading-relaxed"
+                  style={{ background: 'hsl(var(--destructive) / 0.08)', border: '1px solid hsl(var(--destructive) / 0.25)', color: 'hsl(var(--destructive))' }}>
+                  {gpsMessage}
+                </div>
               )}
               <button type="button" onClick={handleGetLocation} disabled={locating}
                 className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-60 border border-border"
