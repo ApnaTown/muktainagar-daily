@@ -723,8 +723,8 @@ export default function Home() {
           <section className="mb-6">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-sm leading-none">🆕</span>
-              <h2 className="text-base sm:text-lg font-bold text-foreground">Recently Added</h2>
-              <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">New</span>
+              <h2 className="text-base sm:text-lg font-bold text-foreground">{t('home.recentlyAdded')}</h2>
+              <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t('home.recentlyAdded.badge')}</span>
             </div>
             <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none -mx-1 px-1 snap-x snap-mandatory">
               {recentShops.map((shop) => (
@@ -740,7 +740,7 @@ export default function Home() {
         <section id="category-section" ref={categorySectionRef}>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-foreground">Browse by Category</h2>
+              <h2 className="text-base sm:text-lg font-bold text-foreground">{t('home.browseCategory')}</h2>
             </div>
             {canExpandCats && (
               <button
@@ -779,7 +779,7 @@ export default function Home() {
                 }}
                 className="text-xs font-semibold text-primary hover:underline shrink-0 flex items-center gap-0.5"
               >
-                {showAllCats ? 'Show less' : 'View all'} <ChevronRight className="w-3 h-3" />
+                {showAllCats ? t('home.showLess') : t('home.viewAll')} <ChevronRight className="w-3 h-3" />
               </button>
             )}
           </div>
@@ -787,7 +787,7 @@ export default function Home() {
           {catsLoading ? (
             <CategorySkeleton />
           ) : sortedCategories.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground text-sm">No categories yet.</div>
+            <div className="text-center py-8 text-muted-foreground text-sm">{t('home.noCategories')}</div>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2.5">
@@ -814,7 +814,7 @@ export default function Home() {
                         {cat.icon}
                       </div>
                       <span className="text-[10px] sm:text-xs font-semibold text-foreground text-center leading-tight line-clamp-2 w-full">
-                        {cat.name}
+                        {localizeCat(cat.id, cat.name)}
                       </span>
                     </button>
                   );
@@ -832,7 +832,7 @@ export default function Home() {
             style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(214 85% 30%))', color: 'hsl(var(--primary-foreground))' }}
           >
             <Store className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span>View All {shops.length > 0 ? `${shops.length} ` : ''}Shops</span>
+            <span>{shops.length > 0 ? t('home.viewAllShops', { count: shops.length }) : t('home.viewAllShopsShort')}</span>
             <ChevronRight className="w-4 h-4 opacity-70" />
           </button>
         </section>
@@ -841,7 +841,7 @@ export default function Home() {
       </main>
 
       <footer className="text-center text-[11px] text-muted-foreground py-5 border-t border-border px-4">
-        © 2026 Muktainagar Daily • Hyperlocal Business Directory
+        {t('home.footer')}
       </footer>
 
       {showRequestModal && (
