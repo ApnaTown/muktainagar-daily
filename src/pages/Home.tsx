@@ -18,6 +18,8 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { useT } from '@/i18n';
+import { useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
 
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 
