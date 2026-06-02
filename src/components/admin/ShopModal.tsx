@@ -295,6 +295,34 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
       }
     }
 
+    // Persist Marathi translation (upsert when any field set; delete when all blank)
+    if (shopId) {
+      const trimmedMr = {
+        name: mr.name.trim() || null,
+        description: mr.description.trim() || null,
+        address: mr.address.trim() || null,
+        area: mr.area.trim() || null,
+        sub_area: mr.sub_area.trim() || null,
+        keywords: mr.keywords.trim() || null,
+      };
+      const hasAny = Object.values(trimmedMr).some(Boolean);
+      if (hasAny) {
+        await (supabase as any)
+          .from('shop_translations')
+          .upsert(
+            { shop_id: shopId, locale: 'mr', ...trimmedMr },
+            { onConflict: 'shop_id,locale' },
+          );
+      } else if (isEdit) {
+        await (supabase as any)
+          .from('shop_translations')
+          .delete()
+          .eq('shop_id', shopId)
+          .eq('locale', 'mr');
+      }
+      invalidateTx();
+    }
+
     toast.success(isEdit ? 'Shop updated!' : 'Shop added!');
     // Old image is already deleted on crop upload — just update the ref
     oldImageUrl.current = form.image_url || '';
