@@ -17,6 +17,8 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { useT } from '@/i18n';
+import { useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
 
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 const PAGE_SIZE = 10;
@@ -45,6 +47,8 @@ export default function Shops() {
   const navigate = useNavigate();
   const goBack = useSmartBack();
   const qc = useQueryClient();
+  const { t } = useT();
+  const localizeCat = useLocalizeCategoryName();
   const initialSearch = searchParams.get('search') || '';
   const filterParam = searchParams.get('filter');
   // Support both legacy single ?category=Foo and new multi ?category=Foo&category=Bar
@@ -168,17 +172,19 @@ export default function Shops() {
 
   // Derive category options from shop data
   const categoryOptions = useMemo(() => {
-    const seen = new Map<string, { name: string; icon: string }>();
+    const seen = new Map<string, { id: string; name: string; icon: string }>();
     shops.forEach((s: any) => {
       s.shop_categories?.forEach((sc: any) => {
         const cat = sc.categories;
+        const id = sc.category_id;
         if (cat?.name && cat.is_active !== false && !seen.has(cat.name)) {
-          seen.set(cat.name, { name: cat.name, icon: cat.icon || '' });
+          seen.set(cat.name, { id, name: cat.name, icon: cat.icon || '' });
         }
       });
     });
     return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [shops]);
+
 
   // Shop counts per category and per area
   const catShopCounts = useMemo(() => {
@@ -443,7 +449,7 @@ export default function Shops() {
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              Filters
+              {t('shops.filters')}
               {activeFilterCount > 0 && (
                 <span className="bg-primary text-primary-foreground rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold leading-none">
                   {activeFilterCount}
@@ -486,7 +492,7 @@ export default function Shops() {
                     : 'bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25'
                 }`}
               >
-                {cat.icon} {cat.name}
+                {cat.icon} {localizeCat(cat.id, cat.name)}
               </button>
             ))}
 
@@ -509,20 +515,24 @@ export default function Shops() {
             ))}
             {selectedCategories
               .filter((c) => !topCategories.some((tc) => tc.name === c))
-              .map((cat) => (
-                <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
-                  {categoryOptions.find((c) => c.name === cat)?.icon} {cat}
-                  <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
+              .map((cat) => {
+                const opt = categoryOptions.find((c) => c.name === cat);
+                const label = opt ? localizeCat(opt.id, opt.name) : cat;
+                return (
+                  <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
+                    {opt?.icon} {label}
+                    <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                );
+              })}
             {activeFilterCount > 1 && (
               <button
                 onClick={() => { setAvailability('all'); setSelectedAreas([]); setSelectedCategories([]); setVerifiedOnly(false); }}
                 className="shrink-0 text-xs text-primary-foreground/60 hover:text-primary-foreground underline whitespace-nowrap"
               >
-                Clear all
+                {t('filters.clearAll')}
               </button>
             )}
           </div>
@@ -759,10 +769,10 @@ export default function Shops() {
       <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="flex items-center justify-between px-5 pt-4 pb-2">
-            <DrawerTitle className="text-base font-bold">Filters</DrawerTitle>
+            <DrawerTitle className="text-base font-bold">{t('filters.title')}</DrawerTitle>
             {(sheetAvailability !== 'all' || sheetAreas.length > 0 || sheetCategories.length > 0 || sheetVerifiedOnly) && (
               <button onClick={handleClearAll} className="text-sm text-primary font-semibold hover:opacity-70">
-                Clear all
+                {t('filters.clearAll')}
               </button>
             )}
           </DrawerHeader>
@@ -770,7 +780,7 @@ export default function Shops() {
           <div className="overflow-y-auto px-5 pb-6 space-y-6">
             {/* Availability */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">Availability</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">{t('filters.availability')}</p>
               <div className="flex gap-2">
                 {(['all', 'open', 'closed'] as AvailabilityFilter[]).map((opt) => (
                   <button
@@ -782,7 +792,7 @@ export default function Shops() {
                         : 'bg-card text-foreground border-border hover:border-primary/40'
                     }`}
                   >
-                    {opt === 'all' ? 'All' : opt === 'open' ? '🟢 Open' : '🔴 Closed'}
+                    {opt === 'all' ? t('shops.filter.all') : opt === 'open' ? `🟢 ${t('shops.filter.open')}` : `🔴 ${t('shops.filter.closed')}`}
                   </button>
                 ))}
               </div>
@@ -793,7 +803,7 @@ export default function Shops() {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Area / Locality
+                    {t('filters.areaLocality')}
                     {sheetAreas.length > 0 && (
                       <span className="ml-1.5 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
                         {sheetAreas.length}
@@ -802,7 +812,7 @@ export default function Shops() {
                   </p>
                   {sheetAreas.length > 0 && (
                     <button onClick={() => setSheetAreas([])} className="text-xs text-primary font-semibold hover:opacity-70">
-                      Clear
+                      {t('filters.clear')}
                     </button>
                   )}
                 </div>
@@ -854,7 +864,7 @@ export default function Shops() {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Category
+                    {t('filters.category')}
                     {sheetCategories.length > 0 && (
                       <span className="ml-1.5 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
                         {sheetCategories.length}
@@ -863,7 +873,7 @@ export default function Shops() {
                   </p>
                   {sheetCategories.length > 0 && (
                     <button onClick={() => setSheetCategories([])} className="text-xs text-primary font-semibold hover:opacity-70">
-                      Clear
+                      {t('filters.clear')}
                     </button>
                   )}
                 </div>
@@ -881,7 +891,7 @@ export default function Shops() {
                             : 'bg-card text-foreground border-border hover:border-primary/40'
                         }`}
                       >
-                        {cat.icon} {cat.name}
+                        {cat.icon} {localizeCat(cat.id, cat.name)}
                         {count > 0 && (
                           <span className={`text-[10px] ${active ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
                             ({count})
@@ -896,7 +906,7 @@ export default function Shops() {
 
             {/* Verified Only */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">Trust</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">{t('filters.trust')}</p>
               <button
                 onClick={() => setSheetVerifiedOnly((v) => !v)}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all ${
@@ -907,7 +917,7 @@ export default function Shops() {
               >
                 <span className="flex items-center gap-2.5 text-sm font-semibold">
                   <span className="text-base">✅</span>
-                  Verified shops only
+                  {t('filters.verifiedOnly')}
                 </span>
                 <span className={`w-11 h-6 rounded-full flex items-center transition-all duration-200 px-0.5 ${
                   sheetVerifiedOnly ? 'bg-primary justify-end' : 'bg-muted justify-start'

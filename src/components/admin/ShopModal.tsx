@@ -15,6 +15,7 @@ import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
+import { useInvalidateTranslations } from '@/hooks/useTranslationsCache';
 
 type DupeShopInfo = {
   id: string; name: string; phone: string; area: string | null;
@@ -63,6 +64,13 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
   const [dupePhoneShop, setDupePhoneShop] = useState<DupeShopInfo | null>(null);
   const [pendingSave, setPendingSave] = useState<(() => Promise<void>) | null>(null);
 
+  // Marathi translation fields (kept in sibling shop_translations table).
+  const [mr, setMr] = useState({
+    name: '', description: '', address: '', area: '', sub_area: '', keywords: '',
+  });
+  const [showMr, setShowMr] = useState(false);
+  const invalidateTx = useInvalidateTranslations();
+
   const [mapsLinkInput, setMapsLinkInput] = useState('');
   const [mapsLinkError, setMapsLinkError] = useState('');
   const [parsedPreview, setParsedPreview] = useState<{ lat: number; lng: number; rawUrl: string } | null>(null);
@@ -96,6 +104,30 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
     else if (shop.category_id) setSelectedCategoryIds([shop.category_id]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shopCategoryData]);
+
+  // Load existing Marathi translation on edit
+  useEffect(() => {
+    if (!isEdit) return;
+    (async () => {
+      const { data } = await (supabase as any)
+        .from('shop_translations')
+        .select('name, description, address, area, sub_area, keywords')
+        .eq('shop_id', shop.id)
+        .eq('locale', 'mr')
+        .maybeSingle();
+      if (data) {
+        setMr({
+          name: data.name || '',
+          description: data.description || '',
+          address: data.address || '',
+          area: data.area || '',
+          sub_area: data.sub_area || '',
+          keywords: data.keywords || '',
+        });
+        if (Object.values(data).some(Boolean)) setShowMr(true);
+      }
+    })();
+  }, [isEdit, shop.id]);
 
   /* ── Dev autofill ───────────────────────────────────────────── */
   const handleDevFill = () => {
@@ -261,6 +293,34 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
       } catch {
         // Non-fatal: shop save already succeeded
       }
+    }
+
+    // Persist Marathi translation (upsert when any field set; delete when all blank)
+    if (shopId) {
+      const trimmedMr = {
+        name: mr.name.trim() || null,
+        description: mr.description.trim() || null,
+        address: mr.address.trim() || null,
+        area: mr.area.trim() || null,
+        sub_area: mr.sub_area.trim() || null,
+        keywords: mr.keywords.trim() || null,
+      };
+      const hasAny = Object.values(trimmedMr).some(Boolean);
+      if (hasAny) {
+        await (supabase as any)
+          .from('shop_translations')
+          .upsert(
+            { shop_id: shopId, locale: 'mr', ...trimmedMr },
+            { onConflict: 'shop_id,locale' },
+          );
+      } else if (isEdit) {
+        await (supabase as any)
+          .from('shop_translations')
+          .delete()
+          .eq('shop_id', shopId)
+          .eq('locale', 'mr');
+      }
+      invalidateTx();
     }
 
     toast.success(isEdit ? 'Shop updated!' : 'Shop added!');
@@ -493,6 +553,47 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
               />
               {uploading && <p className="text-xs text-primary mt-1 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" />Uploading…</p>}
             </Field>
+
+            {/* Marathi translation — collapsible. Leave blank to fall back to English. */}
+            <div className="border border-border rounded-xl">
+              <button
+                type="button"
+                onClick={() => setShowMr((v) => !v)}
+                className="w-full flex items-center justify-between px-4 py-3 text-sm font-bold text-foreground hover:bg-muted/40 transition-colors rounded-xl"
+              >
+                <span className="flex items-center gap-2">
+                  🌐 मराठी अनुवाद (Marathi translation)
+                </span>
+                <span className="text-xs text-muted-foreground font-normal">{showMr ? '▲' : '▼'}</span>
+              </button>
+              {showMr && (
+                <div className="px-4 pb-4 space-y-3">
+                  <p className="text-[11px] text-muted-foreground leading-snug">
+                    Optional. Shown to users who select मराठी. English values are used as fallback when blank.
+                  </p>
+                  <Field label="Shop name (मराठी)">
+                    <input value={mr.name} onChange={(e) => setMr((m) => ({ ...m, name: e.target.value }))} className={inputCls} placeholder="उदा. शर्मा जनरल स्टोअर" lang="mr" maxLength={120} />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Area (परिसर)">
+                      <input value={mr.area} onChange={(e) => setMr((m) => ({ ...m, area: e.target.value }))} className={inputCls} placeholder="उदा. मुख्य बाजार" lang="mr" maxLength={80} />
+                    </Field>
+                    <Field label="Sub-area (उप-परिसर)">
+                      <input value={mr.sub_area} onChange={(e) => setMr((m) => ({ ...m, sub_area: e.target.value }))} className={inputCls} lang="mr" maxLength={80} />
+                    </Field>
+                  </div>
+                  <Field label="Address (पत्ता)">
+                    <input value={mr.address} onChange={(e) => setMr((m) => ({ ...m, address: e.target.value }))} className={inputCls} lang="mr" maxLength={200} />
+                  </Field>
+                  <Field label="Description (वर्णन)">
+                    <textarea value={mr.description} onChange={(e) => setMr((m) => ({ ...m, description: e.target.value }))} className={inputCls} rows={3} lang="mr" maxLength={500} />
+                  </Field>
+                  <Field label="Keywords (कीवर्ड)">
+                    <input value={mr.keywords} onChange={(e) => setMr((m) => ({ ...m, keywords: e.target.value }))} className={inputCls} lang="mr" maxLength={200} />
+                  </Field>
+                </div>
+              )}
+            </div>
 
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={onClose} className="flex-1 py-3 border border-border rounded-xl font-semibold text-foreground hover:bg-muted transition-colors">Cancel</button>

@@ -18,6 +18,8 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { useT } from '@/i18n';
+import { useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
 
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 
@@ -197,6 +199,8 @@ export default function Home() {
   const [sheetVerifiedOnly, setSheetVerifiedOnly] = useState(false);
 
   const navigate = useNavigate();
+  const { t } = useT();
+  const localizeCat = useLocalizeCategoryName();
   const searchRef = useRef<HTMLInputElement>(null);
   const categorySectionRef = useRef<HTMLElement>(null);
   // Track scroll animation frame so rapid toggles don't stack competing scrolls
@@ -315,17 +319,19 @@ export default function Home() {
   }, [shops]);
 
   const categoryOptions = useMemo(() => {
-    const seen = new Map<string, { name: string; icon: string }>();
+    const seen = new Map<string, { id: string; name: string; icon: string }>();
     (shops as any[]).forEach((s) => {
       s.shop_categories?.forEach((sc: any) => {
         const cat = sc.categories;
+        const id = sc.category_id;
         if (cat?.name && cat.is_active !== false && !seen.has(cat.name)) {
-          seen.set(cat.name, { name: cat.name, icon: cat.icon || '' });
+          seen.set(cat.name, { id, name: cat.name, icon: cat.icon || '' });
         }
       });
     });
     return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [shops]);
+
 
   // Top 3 categories for quick chips
   const topCategories = useMemo(() => {
@@ -634,7 +640,7 @@ export default function Home() {
                     : 'bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25'
                 }`}
               >
-                {cat.icon} {cat.name}
+                {cat.icon} {localizeCat(cat.id, cat.name)}
               </button>
             ))}
 
@@ -657,20 +663,24 @@ export default function Home() {
             ))}
             {selectedCategories
               .filter((c) => !topCategories.some((tc) => tc.name === c))
-              .map((cat) => (
-                <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
-                  {categoryOptions.find((c) => c.name === cat)?.icon} {cat}
-                  <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
+              .map((cat) => {
+                const opt = categoryOptions.find((c) => c.name === cat);
+                const label = opt ? localizeCat(opt.id, opt.name) : cat;
+                return (
+                  <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
+                    {opt?.icon} {label}
+                    <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                );
+              })}
             {activeFilterCount > 1 && (
               <button
                 onClick={() => { setAvailability('all'); setSelectedAreas([]); setSelectedCategories([]); setVerifiedOnly(false); }}
                 className="shrink-0 text-xs text-primary-foreground/60 hover:text-primary-foreground underline whitespace-nowrap"
               >
-                Clear all
+                {t('filters.clearAll')}
               </button>
             )}
           </div>
@@ -680,24 +690,24 @@ export default function Home() {
             <div className="flex items-center justify-center gap-1.5 flex-wrap">
               <StatPill
                 icon={<Store className="w-3 h-3" />}
-                label={`${shops.length} Shops`}
+                label={t('home.stats.shops', { count: shops.length })}
                 onClick={() => navigate('/shops')}
               />
               <StatPill
                 icon={<span className="w-1.5 h-1.5 rounded-full animate-pulse-open shrink-0" style={{ background: 'hsl(var(--success))' }} />}
-                label={`${openNowCount} Open Now`}
+                label={t('home.stats.openNow', { count: openNowCount })}
                 highlight
                 onClick={() => navigate('/shops?filter=open')}
               />
               <StatPill
                 icon={<TrendingUp className="w-3 h-3" />}
-                label={`${categories.length} Categories`}
+                label={t('home.stats.categories', { count: categories.length })}
                 onClick={scrollToCategories}
               />
               {verifiedCount > 0 && (
                 <StatPill
                   icon={<ShieldCheck className="w-3 h-3" />}
-                  label={`${verifiedCount} Verified`}
+                  label={t('home.stats.verified', { count: verifiedCount })}
                   onClick={() => navigate('/shops?filter=verified')}
                 />
               )}
@@ -713,8 +723,8 @@ export default function Home() {
           <section className="mb-6">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-sm leading-none">🆕</span>
-              <h2 className="text-base sm:text-lg font-bold text-foreground">Recently Added</h2>
-              <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">New</span>
+              <h2 className="text-base sm:text-lg font-bold text-foreground">{t('home.recentlyAdded')}</h2>
+              <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t('home.recentlyAdded.badge')}</span>
             </div>
             <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none -mx-1 px-1 snap-x snap-mandatory">
               {recentShops.map((shop) => (
@@ -730,7 +740,7 @@ export default function Home() {
         <section id="category-section" ref={categorySectionRef}>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-foreground">Browse by Category</h2>
+              <h2 className="text-base sm:text-lg font-bold text-foreground">{t('home.browseCategory')}</h2>
             </div>
             {canExpandCats && (
               <button
@@ -769,7 +779,7 @@ export default function Home() {
                 }}
                 className="text-xs font-semibold text-primary hover:underline shrink-0 flex items-center gap-0.5"
               >
-                {showAllCats ? 'Show less' : 'View all'} <ChevronRight className="w-3 h-3" />
+                {showAllCats ? t('home.showLess') : t('home.viewAll')} <ChevronRight className="w-3 h-3" />
               </button>
             )}
           </div>
@@ -777,7 +787,7 @@ export default function Home() {
           {catsLoading ? (
             <CategorySkeleton />
           ) : sortedCategories.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground text-sm">No categories yet.</div>
+            <div className="text-center py-8 text-muted-foreground text-sm">{t('home.noCategories')}</div>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2.5">
@@ -804,7 +814,7 @@ export default function Home() {
                         {cat.icon}
                       </div>
                       <span className="text-[10px] sm:text-xs font-semibold text-foreground text-center leading-tight line-clamp-2 w-full">
-                        {cat.name}
+                        {localizeCat(cat.id, cat.name)}
                       </span>
                     </button>
                   );
@@ -822,7 +832,7 @@ export default function Home() {
             style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(214 85% 30%))', color: 'hsl(var(--primary-foreground))' }}
           >
             <Store className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span>View All {shops.length > 0 ? `${shops.length} ` : ''}Shops</span>
+            <span>{shops.length > 0 ? t('home.viewAllShops', { count: shops.length }) : t('home.viewAllShopsShort')}</span>
             <ChevronRight className="w-4 h-4 opacity-70" />
           </button>
         </section>
@@ -831,7 +841,7 @@ export default function Home() {
       </main>
 
       <footer className="text-center text-[11px] text-muted-foreground py-5 border-t border-border px-4">
-        © 2026 Muktainagar Daily • Hyperlocal Business Directory
+        {t('home.footer')}
       </footer>
 
       {showRequestModal && (
@@ -849,10 +859,10 @@ export default function Home() {
       <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="flex items-center justify-between px-5 pt-4 pb-2">
-            <DrawerTitle className="text-base font-bold">Filters</DrawerTitle>
+            <DrawerTitle className="text-base font-bold">{t('filters.title')}</DrawerTitle>
             {(sheetAvailability !== 'all' || sheetAreas.length > 0 || sheetCategories.length > 0 || sheetVerifiedOnly) && (
               <button onClick={handleClearAll} className="text-sm text-primary font-semibold hover:opacity-70">
-                Clear all
+                {t('filters.clearAll')}
               </button>
             )}
           </DrawerHeader>
@@ -860,7 +870,7 @@ export default function Home() {
           <div className="overflow-y-auto px-5 pb-6 space-y-6">
             {/* Availability */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">Availability</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">{t('filters.availability')}</p>
               <div className="flex gap-2">
                 {(['all', 'open', 'closed'] as AvailabilityFilter[]).map((opt) => (
                   <button
@@ -872,7 +882,7 @@ export default function Home() {
                         : 'bg-card text-foreground border-border hover:border-primary/40'
                     }`}
                   >
-                    {opt === 'all' ? 'All' : opt === 'open' ? '🟢 Open' : '🔴 Closed'}
+                    {opt === 'all' ? t('shops.filter.all') : opt === 'open' ? `🟢 ${t('shops.filter.open')}` : `🔴 ${t('shops.filter.closed')}`}
                   </button>
                 ))}
               </div>
@@ -883,7 +893,7 @@ export default function Home() {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Area / Locality
+                    {t('filters.areaLocality')}
                     {sheetAreas.length > 0 && (
                       <span className="ml-1.5 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
                         {sheetAreas.length}
@@ -891,7 +901,7 @@ export default function Home() {
                     )}
                   </p>
                   {sheetAreas.length > 0 && (
-                    <button onClick={() => setSheetAreas([])} className="text-xs text-primary font-semibold hover:opacity-70">Clear</button>
+                    <button onClick={() => setSheetAreas([])} className="text-xs text-primary font-semibold hover:opacity-70">{t('filters.clear')}</button>
                   )}
                 </div>
                 {/* Area search — shown when 6+ areas */}
@@ -902,7 +912,7 @@ export default function Home() {
                       type="text"
                       value={areaSearch}
                       onChange={(e) => setAreaSearch(e.target.value)}
-                      placeholder="Search areas..."
+                      placeholder={t('filters.searchAreas')}
                       className="w-full pl-8 pr-3 py-2 rounded-lg text-sm border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary/50"
                     />
                   </div>
@@ -942,7 +952,7 @@ export default function Home() {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Category
+                    {t('filters.category')}
                     {sheetCategories.length > 0 && (
                       <span className="ml-1.5 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
                         {sheetCategories.length}
@@ -950,7 +960,7 @@ export default function Home() {
                     )}
                   </p>
                   {sheetCategories.length > 0 && (
-                    <button onClick={() => setSheetCategories([])} className="text-xs text-primary font-semibold hover:opacity-70">Clear</button>
+                    <button onClick={() => setSheetCategories([])} className="text-xs text-primary font-semibold hover:opacity-70">{t('filters.clear')}</button>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -968,7 +978,7 @@ export default function Home() {
                         }`}
                       >
                         <span>{cat.icon}</span>
-                        <span>{cat.name}</span>
+                        <span>{localizeCat(cat.id, cat.name)}</span>
                         {count > 0 && (
                           <span className={`text-[10px] ${active ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
                             ({count})
@@ -983,7 +993,7 @@ export default function Home() {
 
             {/* Verified Only */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">Trust</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2.5">{t('filters.trust')}</p>
               <button
                 onClick={() => setSheetVerifiedOnly((v) => !v)}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all ${
@@ -994,7 +1004,7 @@ export default function Home() {
               >
                 <span className="flex items-center gap-2.5 text-sm font-semibold">
                   <span className="text-base">✅</span>
-                  Verified shops only
+                  {t('filters.verifiedOnly')}
                 </span>
                 <span className={`w-11 h-6 rounded-full flex items-center transition-all duration-200 px-0.5 ${
                   sheetVerifiedOnly ? 'bg-primary justify-end' : 'bg-muted justify-start'
@@ -1011,7 +1021,7 @@ export default function Home() {
               onClick={handleApplyAndNavigate}
               className="w-full py-3.5 bg-primary text-primary-foreground rounded-xl font-bold text-sm active:scale-[0.98] transition-all"
             >
-              Show {sheetPreviewCount} {sheetPreviewCount === 1 ? 'Shop' : 'Shops'}
+              {t('filters.showResults', { count: sheetPreviewCount })}
             </button>
           </div>
         </DrawerContent>
