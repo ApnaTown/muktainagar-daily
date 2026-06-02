@@ -319,17 +319,19 @@ export default function Home() {
   }, [shops]);
 
   const categoryOptions = useMemo(() => {
-    const seen = new Map<string, { name: string; icon: string }>();
+    const seen = new Map<string, { id: string; name: string; icon: string }>();
     (shops as any[]).forEach((s) => {
       s.shop_categories?.forEach((sc: any) => {
         const cat = sc.categories;
+        const id = sc.category_id;
         if (cat?.name && cat.is_active !== false && !seen.has(cat.name)) {
-          seen.set(cat.name, { name: cat.name, icon: cat.icon || '' });
+          seen.set(cat.name, { id, name: cat.name, icon: cat.icon || '' });
         }
       });
     });
     return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [shops]);
+
 
   // Top 3 categories for quick chips
   const topCategories = useMemo(() => {
