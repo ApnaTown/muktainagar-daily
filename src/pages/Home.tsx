@@ -640,7 +640,7 @@ export default function Home() {
                     : 'bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25'
                 }`}
               >
-                {cat.icon} {cat.name}
+                {cat.icon} {localizeCat(cat.id, cat.name)}
               </button>
             ))}
 
