@@ -105,6 +105,30 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shopCategoryData]);
 
+  // Load existing Marathi translation on edit
+  useEffect(() => {
+    if (!isEdit) return;
+    (async () => {
+      const { data } = await (supabase as any)
+        .from('shop_translations')
+        .select('name, description, address, area, sub_area, keywords')
+        .eq('shop_id', shop.id)
+        .eq('locale', 'mr')
+        .maybeSingle();
+      if (data) {
+        setMr({
+          name: data.name || '',
+          description: data.description || '',
+          address: data.address || '',
+          area: data.area || '',
+          sub_area: data.sub_area || '',
+          keywords: data.keywords || '',
+        });
+        if (Object.values(data).some(Boolean)) setShowMr(true);
+      }
+    })();
+  }, [isEdit, shop.id]);
+
   /* ── Dev autofill ───────────────────────────────────────────── */
   const handleDevFill = () => {
     setForm((f) => ({
