@@ -1,16 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-
-// Fix Leaflet's default marker icon when bundled (Vite breaks the auto-detect path).
-// Use CDN icon URLs — no need to import asset files.
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: () => string })._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl:       'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+/// <reference types="google.maps" />
+import { useEffect, useRef, useState } from 'react';
 
 export const MUKTAINAGAR_CENTER = { lat: 21.0758, lng: 75.9817 };
 
@@ -19,123 +8,198 @@ export interface Coords { lat: number; lng: number }
 interface Props {
   value: Coords | null;
   onChange: (c: Coords) => void;
-  /** If provided, used as the initial map center when no value is set. */
   initialCenter?: Coords;
-  /** Map container height in px. */
   height?: number;
+  /** Optional: receive reverse-geocoded address parts. */
+  onGeocode?: (g: { address: string; area: string }) => void;
 }
 
-/** Captures map taps and drops/moves the pin. */
-function ClickCapture({ onPick }: { onPick: (c: Coords) => void }) {
-  useMapEvents({
-    click(e) {
-      onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
-    },
+const BROWSER_KEY = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY as string | undefined;
+const TRACKING_ID = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID as string | undefined;
+
+type GMaps = typeof google.maps;
+let mapsPromise: Promise<GMaps> | null = null;
+
+function loadGoogleMaps(): Promise<GMaps> {
+  if (typeof window === 'undefined') return Promise.reject(new Error('no window'));
+  if ((window as unknown as { google?: { maps?: GMaps } }).google?.maps) {
+    return Promise.resolve((window as unknown as { google: { maps: GMaps } }).google.maps);
+  }
+  if (mapsPromise) return mapsPromise;
+  if (!BROWSER_KEY) return Promise.reject(new Error('Google Maps key missing'));
+
+  mapsPromise = new Promise<GMaps>((resolve, reject) => {
+    const cbName = `__gmapsInit_${Math.random().toString(36).slice(2)}`;
+    (window as unknown as Record<string, unknown>)[cbName] = () => {
+      const g = (window as unknown as { google?: { maps?: GMaps } }).google?.maps;
+      if (g) resolve(g); else reject(new Error('google.maps unavailable'));
+      delete (window as unknown as Record<string, unknown>)[cbName];
+    };
+    const s = document.createElement('script');
+    const params = new URLSearchParams({
+      key: BROWSER_KEY,
+      loading: 'async',
+      callback: cbName,
+      libraries: 'geocoding',
+    });
+    if (TRACKING_ID) params.set('channel', TRACKING_ID);
+    s.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
+    s.async = true;
+    s.defer = true;
+    s.onerror = () => reject(new Error('Failed to load Google Maps script'));
+    document.head.appendChild(s);
   });
-  return null;
+  return mapsPromise;
 }
 
-/** Recenters the map when `center` changes (e.g. GPS update). */
-function Recenter({ center, zoom }: { center: Coords; zoom?: number }) {
-  const map = useMap();
-  const last = useRef<string>('');
+export function LocationMapPicker({ value, onChange, initialCenter, height = 220, onGeocode }: Props) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markerRef = useRef<google.maps.Marker | null>(null);
+  const geocoderRef = useRef<google.maps.Geocoder | null>(null);
+  const onChangeRef = useRef(onChange);
+  const onGeocodeRef = useRef(onGeocode);
+  onChangeRef.current = onChange;
+  onGeocodeRef.current = onGeocode;
+
+  const [mapType, setMapType] = useState<'roadmap' | 'hybrid'>('hybrid');
+  const [error, setError] = useState<string | null>(null);
+
+  // Init map once
   useEffect(() => {
-    const key = `${center.lat},${center.lng},${zoom ?? ''}`;
-    if (last.current === key) return;
-    last.current = key;
-    map.setView([center.lat, center.lng], zoom ?? map.getZoom(), { animate: true });
-  }, [center.lat, center.lng, zoom, map]);
-  return null;
-}
+    let cancelled = false;
+    if (!containerRef.current) return;
 
-export function LocationMapPicker({ value, onChange, initialCenter, height = 220 }: Props) {
-  const startCenter = useMemo<Coords>(
-    () => value ?? initialCenter ?? MUKTAINAGAR_CENTER,
-    // Only on first render — subsequent centering is done via <Recenter>.
+    loadGoogleMaps()
+      .then((maps) => {
+        if (cancelled || !containerRef.current) return;
+        const start = value ?? initialCenter ?? MUKTAINAGAR_CENTER;
+        const map = new maps.Map(containerRef.current, {
+          center: start,
+          zoom: value ? 17 : 15,
+          mapTypeId: 'hybrid',
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          zoomControl: true,
+          gestureHandling: 'greedy',
+        });
+        mapRef.current = map;
+        geocoderRef.current = new maps.Geocoder();
+
+        map.addListener('click', (e: google.maps.MapMouseEvent) => {
+          if (!e.latLng) return;
+          onChangeRef.current({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+        });
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setError(err.message || 'Map failed to load');
+      });
+
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  const startZoom = value ? 16 : initialCenter ? 15 : 14;
+  }, []);
 
-  const activeCenter = value ?? initialCenter ?? null;
+  // Sync map type
+  useEffect(() => {
+    if (mapRef.current) mapRef.current.setMapTypeId(mapType);
+  }, [mapType]);
 
-  const [layer, setLayer] = useState<'street' | 'satellite'>('satellite');
-  const dragTimer = useRef<number | null>(null);
-  useEffect(() => () => { if (dragTimer.current) window.clearTimeout(dragTimer.current); }, []);
+  // Sync marker + recenter when value changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !value) {
+      if (markerRef.current && !value) {
+        markerRef.current.setMap(null);
+        markerRef.current = null;
+      }
+      return;
+    }
+    const pos = { lat: value.lat, lng: value.lng };
+    if (!markerRef.current) {
+      const marker = new google.maps.Marker({
+        map,
+        position: pos,
+        draggable: true,
+      });
+      let dragTimer: number | null = null;
+      marker.addListener('drag', () => {
+        const p = marker.getPosition();
+        if (!p) return;
+        if (dragTimer) window.clearTimeout(dragTimer);
+        dragTimer = window.setTimeout(() => onChangeRef.current({ lat: p.lat(), lng: p.lng() }), 80);
+      });
+      marker.addListener('dragend', () => {
+        if (dragTimer) { window.clearTimeout(dragTimer); dragTimer = null; }
+        const p = marker.getPosition();
+        if (p) onChangeRef.current({ lat: p.lat(), lng: p.lng() });
+      });
+      markerRef.current = marker;
+    } else {
+      markerRef.current.setPosition(pos);
+    }
+    map.panTo(pos);
+    if ((map.getZoom() ?? 0) < 15) map.setZoom(17);
+
+    // Reverse geocode via Google
+    if (onGeocodeRef.current && geocoderRef.current) {
+      geocoderRef.current
+        .geocode({ location: pos })
+        .then(({ results }) => {
+          if (!results || results.length === 0) return;
+          const best = results[0];
+          const comps = best.address_components ?? [];
+          const get = (type: string) =>
+            comps.find((c) => c.types.includes(type))?.long_name ?? '';
+          const area =
+            get('sublocality_level_1') ||
+            get('sublocality') ||
+            get('neighborhood') ||
+            get('locality') ||
+            get('administrative_area_level_2') ||
+            '';
+          // Short street-level address (first 3 comma parts of formatted_address)
+          const address = (best.formatted_address ?? '')
+            .split(',')
+            .slice(0, 3)
+            .join(',')
+            .trim();
+          onGeocodeRef.current?.({ address, area });
+        })
+        .catch(() => { /* silent */ });
+    }
+  }, [value]);
+
+  if (error) {
+    return (
+      <div
+        className="rounded-lg border border-border flex items-center justify-center text-xs text-muted-foreground p-3 text-center"
+        style={{ height }}
+      >
+        Map unavailable: {error}
+      </div>
+    );
+  }
 
   return (
     <div className="relative rounded-lg overflow-hidden border border-border" style={{ height }}>
       <div className="absolute top-2 right-2 z-[400] flex rounded-md overflow-hidden shadow-md border border-border bg-card text-xs font-semibold">
         <button
           type="button"
-          onClick={() => setLayer('street')}
-          className={`px-2.5 py-1 ${layer === 'street' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
+          onClick={() => setMapType('roadmap')}
+          className={`px-2.5 py-1 ${mapType === 'roadmap' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
         >
           Map
         </button>
         <button
           type="button"
-          onClick={() => setLayer('satellite')}
-          className={`px-2.5 py-1 border-l border-border ${layer === 'satellite' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
+          onClick={() => setMapType('hybrid')}
+          className={`px-2.5 py-1 border-l border-border ${mapType === 'hybrid' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
         >
           Satellite
         </button>
       </div>
-      <MapContainer
-        center={[startCenter.lat, startCenter.lng]}
-        zoom={startZoom}
-        scrollWheelZoom
-        style={{ height: '100%', width: '100%' }}
-      >
-        {layer === 'street' ? (
-          <TileLayer
-            key="street"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            maxZoom={19}
-          />
-        ) : (
-          <>
-            <TileLayer
-              key="sat"
-              attribution='Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-              maxZoom={19}
-            />
-            <TileLayer
-              key="sat-labels"
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
-              maxZoom={19}
-            />
-          </>
-        )}
-        <ClickCapture onPick={onChange} />
-        {activeCenter && <Recenter center={activeCenter} zoom={value ? 16 : undefined} />}
-        {value && (
-          <Marker
-            position={[value.lat, value.lng]}
-            draggable
-            eventHandlers={{
-              drag: (e) => {
-                const m = e.target as L.Marker;
-                const p = m.getLatLng();
-                // Throttle: only emit when position changes by >~1m
-                const last = (m as unknown as { _lastEmit?: { lat: number; lng: number } })._lastEmit;
-                if (last && Math.abs(last.lat - p.lat) < 0.00001 && Math.abs(last.lng - p.lng) < 0.00001) return;
-                (m as unknown as { _lastEmit?: { lat: number; lng: number } })._lastEmit = { lat: p.lat, lng: p.lng };
-                if (dragTimer.current) window.clearTimeout(dragTimer.current);
-                dragTimer.current = window.setTimeout(() => onChange({ lat: p.lat, lng: p.lng }), 80);
-              },
-              dragend: (e) => {
-                if (dragTimer.current) { window.clearTimeout(dragTimer.current); dragTimer.current = null; }
-                const m = e.target as L.Marker;
-                const p = m.getLatLng();
-                onChange({ lat: p.lat, lng: p.lng });
-              },
-            }}
-          />
-        )}
-      </MapContainer>
+      <div ref={containerRef} style={{ height: '100%', width: '100%' }} />
     </div>
   );
 }

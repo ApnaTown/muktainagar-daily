@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Loader2, CheckCircle2, Store, MapPin, Navigation, Send, FlaskConical, ShieldCheck, LogIn } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -237,42 +237,15 @@ export function RequestListingModal({ onClose }: Props) {
     set('latitude', ''); set('longitude', '');
   };
 
-  /* ── Reverse geocode (Nominatim) — debounced, fills empty address/area ── */
-  const lastGeocodeKey = useRef<string>('');
-  useEffect(() => {
-    const lat = form.latitude;
-    const lng = form.longitude;
-    if (!lat || !lng) return;
-    const key = `${lat},${lng}`;
-    if (lastGeocodeKey.current === key) return;
-
-    const handle = window.setTimeout(async () => {
-      lastGeocodeKey.current = key;
-      try {
-        setGeocoding(true);
-        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
-        const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
-        if (!res.ok) return;
-        const data = await res.json() as {
-          display_name?: string;
-          address?: Record<string, string>;
-        };
-        const a = data.address ?? {};
-        const street = [a.road, a.neighbourhood, a.suburb].filter(Boolean).join(', ');
-        const locality = a.suburb || a.neighbourhood || a.village || a.town || a.city_district || a.city || '';
-        setForm((f) => ({
-          ...f,
-          address: f.address.trim() ? f.address : (street || data.display_name?.split(',').slice(0, 3).join(', ') || ''),
-          area: f.area.trim() ? f.area : (locality || ''),
-        }));
-      } catch {
-        /* silent — manual entry still works */
-      } finally {
-        setGeocoding(false);
-      }
-    }, 600);
-    return () => window.clearTimeout(handle);
-  }, [form.latitude, form.longitude]);
+  /* ── Reverse geocode result from Google (via LocationMapPicker) ── */
+  const handleGeocode = ({ address, area }: { address: string; area: string }) => {
+    setForm((f) => ({
+      ...f,
+      address: f.address.trim() ? f.address : (address || ''),
+      area: f.area.trim() ? f.area : (area || ''),
+    }));
+    setGeocoding(false);
+  };
 
 
 
@@ -496,7 +469,8 @@ export function RequestListingModal({ onClose }: Props) {
               </p>
               <LocationMapPicker
                 value={hasCoords ? { lat: parseFloat(form.latitude), lng: parseFloat(form.longitude) } : null}
-                onChange={handleMapPick}
+                onChange={(c) => { setGeocoding(true); handleMapPick(c); }}
+                onGeocode={handleGeocode}
                 initialCenter={mapInitialCenter ?? MUKTAINAGAR_CENTER}
                 height={220}
               />
