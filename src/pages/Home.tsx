@@ -199,6 +199,8 @@ export default function Home() {
   const [sheetVerifiedOnly, setSheetVerifiedOnly] = useState(false);
 
   const navigate = useNavigate();
+  const { t } = useT();
+  const localizeCat = useLocalizeCategoryName();
   const searchRef = useRef<HTMLInputElement>(null);
   const categorySectionRef = useRef<HTMLElement>(null);
   // Track scroll animation frame so rapid toggles don't stack competing scrolls
