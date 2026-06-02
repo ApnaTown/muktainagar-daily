@@ -41,7 +41,7 @@ export default function ShopDetail() {
   const { t } = useT();
   const localizeCat = useLocalizeCategoryName();
 
-  const { data: shop, isLoading } = useQuery({
+  const { data: rawShop, isLoading } = useQuery({
     queryKey: ['shop', id],
     queryFn: async () => {
       const isUuid = UUID_RE.test(id!);
@@ -63,6 +63,9 @@ export default function ShopDetail() {
     },
     enabled: !!id,
   });
+
+  // Overlay Marathi translations (name/address/area/desc) when locale = mr.
+  const shop = useLocalizedShop(rawShop) || rawShop;
 
   // If loaded by UUID and has a slug, redirect to clean slug URL
   useEffect(() => {
@@ -165,9 +168,10 @@ export default function ShopDetail() {
 
   const open = isShopOpen(shop);
 
-  const allCats: { name: string; icon: string }[] = (shop as any).shop_categories
-    ?.map((sc: any) => sc.categories)
+  const allCats: { id: string; name: string; icon: string }[] = (shop as any).shop_categories
+    ?.map((sc: any) => sc.categories ? { ...sc.categories, id: sc.category_id } : null)
     .filter((c: any) => c && c.is_active !== false) || [];
+
 
   const hasCoords = shop.latitude && shop.longitude;
   const mapsUrl = hasCoords
@@ -381,7 +385,7 @@ export default function ShopDetail() {
                       className="flex items-center gap-1 text-xs px-2 py-1 rounded-full font-medium transition-all hover:opacity-80 active:scale-95"
                       style={{ background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))' }}
                     >
-                      <span>{c.icon}</span> {c.name}
+                      <span>{c.icon}</span> {localizeCat(c.id, c.name)}
                     </button>
                   ))}
                 </div>
