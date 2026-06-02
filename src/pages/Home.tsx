@@ -531,13 +531,13 @@ export default function Home() {
                 className="text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase leading-none mt-0.5"
                 style={{ color: 'hsl(var(--secondary))' }}
               >
-              Local Business Directory
+                Local Business Directory
               </span>
             </div>
-            {/* Language switcher + User menu — pinned right */}
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-2">
-              <LanguageSwitcher />
+            {/* User menu + Language switcher — pinned right, stacked vertically */}
+            <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5">
               <UserMenuDrawer />
+              <LanguageSwitcher />
             </div>
           </div>
 
