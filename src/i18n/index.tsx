@@ -97,9 +97,16 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   }, [locale]);
 
   // On auth state change, hydrate from profiles.locale if it differs.
+  // Dedupe: both `getSession()` and `onAuthStateChange(INITIAL_SESSION)`
+  // resolve on mount with the same user, and `TOKEN_REFRESHED` fires again
+  // for the same user shortly after. Without this guard we were re-fetching
+  // profiles.locale on every event, which looked like the page loaded twice.
   useEffect(() => {
     let cancelled = false;
+    let lastSyncedUserId: string | null | undefined = undefined;
     const sync = async (userId: string | null) => {
+      if (userId === lastSyncedUserId) return;
+      lastSyncedUserId = userId;
       if (!userId) return;
       try {
         const { data } = await supabase
