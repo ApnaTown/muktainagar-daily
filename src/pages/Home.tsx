@@ -663,20 +663,24 @@ export default function Home() {
             ))}
             {selectedCategories
               .filter((c) => !topCategories.some((tc) => tc.name === c))
-              .map((cat) => (
-                <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
-                  {categoryOptions.find((c) => c.name === cat)?.icon} {cat}
-                  <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
+              .map((cat) => {
+                const opt = categoryOptions.find((c) => c.name === cat);
+                const label = opt ? localizeCat(opt.id, opt.name) : cat;
+                return (
+                  <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
+                    {opt?.icon} {label}
+                    <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                );
+              })}
             {activeFilterCount > 1 && (
               <button
                 onClick={() => { setAvailability('all'); setSelectedAreas([]); setSelectedCategories([]); setVerifiedOnly(false); }}
                 className="shrink-0 text-xs text-primary-foreground/60 hover:text-primary-foreground underline whitespace-nowrap"
               >
-                Clear all
+                {t('filters.clearAll')}
               </button>
             )}
           </div>
@@ -686,24 +690,24 @@ export default function Home() {
             <div className="flex items-center justify-center gap-1.5 flex-wrap">
               <StatPill
                 icon={<Store className="w-3 h-3" />}
-                label={`${shops.length} Shops`}
+                label={t('home.stats.shops', { count: shops.length })}
                 onClick={() => navigate('/shops')}
               />
               <StatPill
                 icon={<span className="w-1.5 h-1.5 rounded-full animate-pulse-open shrink-0" style={{ background: 'hsl(var(--success))' }} />}
-                label={`${openNowCount} Open Now`}
+                label={t('home.stats.openNow', { count: openNowCount })}
                 highlight
                 onClick={() => navigate('/shops?filter=open')}
               />
               <StatPill
                 icon={<TrendingUp className="w-3 h-3" />}
-                label={`${categories.length} Categories`}
+                label={t('home.stats.categories', { count: categories.length })}
                 onClick={scrollToCategories}
               />
               {verifiedCount > 0 && (
                 <StatPill
                   icon={<ShieldCheck className="w-3 h-3" />}
-                  label={`${verifiedCount} Verified`}
+                  label={t('home.stats.verified', { count: verifiedCount })}
                   onClick={() => navigate('/shops?filter=verified')}
                 />
               )}
