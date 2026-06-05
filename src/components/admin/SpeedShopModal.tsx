@@ -446,19 +446,19 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
                     Optional. Tap <strong>Translate</strong> to auto-fill from the English field (cached locally so repeat phrases don't re-call the API). Edit freely. Saved alongside this shop on submit.
                   </p>
                   <MarathiMirrorField label="Shop name (मराठी)" source={draft.name} value={draft.mr_name}
-                    onChange={(v) => updateDraft({ mr_name: v })} sourceBlurSignal={getBlur(draft.id, 'name')} maxLength={120} />
+                    onChange={(v) => updateDraft({ mr_name: v })} maxLength={120} />
                   <div className="grid grid-cols-2 gap-3">
                     <MarathiMirrorField label="Area (परिसर)" source={draft.area} value={draft.mr_area}
-                      onChange={(v) => updateDraft({ mr_area: v })} sourceBlurSignal={getBlur(draft.id, 'area')} maxLength={80} />
+                      onChange={(v) => updateDraft({ mr_area: v })} maxLength={80} />
                     <MarathiMirrorField label="Sub-area (उप-परिसर)" source={draft.sub_area} value={draft.mr_sub_area}
-                      onChange={(v) => updateDraft({ mr_sub_area: v })} sourceBlurSignal={getBlur(draft.id, 'sub_area')} maxLength={80} />
+                      onChange={(v) => updateDraft({ mr_sub_area: v })} maxLength={80} />
                   </div>
                   <MarathiMirrorField label="Address (पत्ता)" source={draft.address} value={draft.mr_address}
-                    onChange={(v) => updateDraft({ mr_address: v })} sourceBlurSignal={getBlur(draft.id, 'address')} maxLength={200} />
+                    onChange={(v) => updateDraft({ mr_address: v })} maxLength={200} />
                   <MarathiMirrorField label="Description (वर्णन)" source={draft.description} value={draft.mr_description}
-                    onChange={(v) => updateDraft({ mr_description: v })} sourceBlurSignal={getBlur(draft.id, 'description')} textarea rows={3} maxLength={500} />
+                    onChange={(v) => updateDraft({ mr_description: v })} textarea rows={3} maxLength={500} />
                   <MarathiMirrorField label="Keywords (कीवर्ड)" source={draft.keywords} value={draft.mr_keywords}
-                    onChange={(v) => updateDraft({ mr_keywords: v })} sourceBlurSignal={getBlur(draft.id, 'keywords')} maxLength={200} />
+                    onChange={(v) => updateDraft({ mr_keywords: v })} maxLength={200} />
                 </div>
               )}
             </div>

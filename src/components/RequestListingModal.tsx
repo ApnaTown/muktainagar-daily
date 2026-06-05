@@ -482,19 +482,19 @@ export function RequestListingModal({ onClose }: Props) {
                   Tap <strong>Translate</strong> next to any field to auto-fill from your English entry. Cached on this device so repeat phrases never re-call the API. Edit freely.
                 </p>
                 <MarathiMirrorField label="Shop name (मराठी)" source={form.name} value={mr.name}
-                  onChange={(v) => setMr((m) => ({ ...m, name: v }))} sourceBlurSignal={mrBlur.name} maxLength={120} />
+                  onChange={(v) => setMr((m) => ({ ...m, name: v }))} maxLength={120} />
                 <div className="grid grid-cols-2 gap-3">
                   <MarathiMirrorField label="Area (परिसर)" source={form.area} value={mr.area}
-                    onChange={(v) => setMr((m) => ({ ...m, area: v }))} sourceBlurSignal={mrBlur.area} maxLength={80} />
+                    onChange={(v) => setMr((m) => ({ ...m, area: v }))} maxLength={80} />
                   <MarathiMirrorField label="Sub-area (उप-परिसर)" source={form.sub_area} value={mr.sub_area}
-                    onChange={(v) => setMr((m) => ({ ...m, sub_area: v }))} sourceBlurSignal={mrBlur.sub_area} maxLength={80} />
+                    onChange={(v) => setMr((m) => ({ ...m, sub_area: v }))} maxLength={80} />
                 </div>
                 <MarathiMirrorField label="Address (पत्ता)" source={form.address} value={mr.address}
-                  onChange={(v) => setMr((m) => ({ ...m, address: v }))} sourceBlurSignal={mrBlur.address} maxLength={200} />
+                  onChange={(v) => setMr((m) => ({ ...m, address: v }))} maxLength={200} />
                 <MarathiMirrorField label="Description (वर्णन)" source={form.description} value={mr.description}
-                  onChange={(v) => setMr((m) => ({ ...m, description: v }))} sourceBlurSignal={mrBlur.description} textarea rows={3} maxLength={500} />
+                  onChange={(v) => setMr((m) => ({ ...m, description: v }))} textarea rows={3} maxLength={500} />
                 <MarathiMirrorField label="Keywords (कीवर्ड)" source={form.keywords} value={mr.keywords}
-                  onChange={(v) => setMr((m) => ({ ...m, keywords: v }))} sourceBlurSignal={mrBlur.keywords} maxLength={200} />
+                  onChange={(v) => setMr((m) => ({ ...m, keywords: v }))} maxLength={200} />
               </div>
             )}
           </div>
