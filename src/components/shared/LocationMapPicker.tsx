@@ -52,6 +52,23 @@ function loadGoogleMaps(): Promise<GMaps> {
   return mapsPromise;
 }
 
+// Module-level LRU-ish cache for reverse-geocode results, keyed by rounded lat/lng (~11m precision).
+const GEOCODE_CACHE = new Map<string, { address: string; area: string }>();
+const GEOCODE_CACHE_MAX = 200;
+const geocodeKey = (lat: number, lng: number) => `${lat.toFixed(4)},${lng.toFixed(4)}`;
+const cacheGet = (k: string) => {
+  const v = GEOCODE_CACHE.get(k);
+  if (v) { GEOCODE_CACHE.delete(k); GEOCODE_CACHE.set(k, v); }
+  return v;
+};
+const cacheSet = (k: string, v: { address: string; area: string }) => {
+  GEOCODE_CACHE.set(k, v);
+  if (GEOCODE_CACHE.size > GEOCODE_CACHE_MAX) {
+    const first = GEOCODE_CACHE.keys().next().value;
+    if (first !== undefined) GEOCODE_CACHE.delete(first);
+  }
+};
+
 export function LocationMapPicker({ value, onChange, initialCenter, height = 220, onGeocode }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -141,32 +158,39 @@ export function LocationMapPicker({ value, onChange, initialCenter, height = 220
     map.panTo(pos);
     if ((map.getZoom() ?? 0) < 15) map.setZoom(17);
 
-    // Reverse geocode via Google
+    // Reverse geocode via Google (with cache to avoid repeated API calls while dragging)
     if (onGeocodeRef.current && geocoderRef.current) {
-      geocoderRef.current
-        .geocode({ location: pos })
-        .then(({ results }) => {
-          if (!results || results.length === 0) return;
-          const best = results[0];
-          const comps = best.address_components ?? [];
-          const get = (type: string) =>
-            comps.find((c) => c.types.includes(type))?.long_name ?? '';
-          const area =
-            get('sublocality_level_1') ||
-            get('sublocality') ||
-            get('neighborhood') ||
-            get('locality') ||
-            get('administrative_area_level_2') ||
-            '';
-          // Short street-level address (first 3 comma parts of formatted_address)
-          const address = (best.formatted_address ?? '')
-            .split(',')
-            .slice(0, 3)
-            .join(',')
-            .trim();
-          onGeocodeRef.current?.({ address, area });
-        })
-        .catch(() => { /* silent */ });
+      const cacheK = geocodeKey(pos.lat, pos.lng);
+      const cached = cacheGet(cacheK);
+      if (cached) {
+        onGeocodeRef.current(cached);
+      } else {
+        geocoderRef.current
+          .geocode({ location: pos })
+          .then(({ results }) => {
+            if (!results || results.length === 0) return;
+            const best = results[0];
+            const comps = best.address_components ?? [];
+            const get = (type: string) =>
+              comps.find((c) => c.types.includes(type))?.long_name ?? '';
+            const area =
+              get('sublocality_level_1') ||
+              get('sublocality') ||
+              get('neighborhood') ||
+              get('locality') ||
+              get('administrative_area_level_2') ||
+              '';
+            const address = (best.formatted_address ?? '')
+              .split(',')
+              .slice(0, 3)
+              .join(',')
+              .trim();
+            const out = { address, area };
+            cacheSet(cacheK, out);
+            onGeocodeRef.current?.(out);
+          })
+          .catch(() => { /* silent */ });
+      }
     }
   }, [value]);
 
