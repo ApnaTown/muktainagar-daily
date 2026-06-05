@@ -367,7 +367,6 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
 
             <Field label="Shop Name">
               <input value={draft.name} onChange={(e) => updateDraft({ name: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'name')}
                 className={inputCls} placeholder="e.g. Sharma General Store" maxLength={120} />
             </Field>
 
@@ -388,7 +387,6 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
                 )}
               </div>
               <input value={draft.area} onChange={(e) => updateDraft({ area: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'area')}
                 className={inputCls} placeholder="e.g. Main Road, Muktainagar" list="speed-common-areas" maxLength={100} />
               <datalist id="speed-common-areas">
                 {['Main Road','Station Road','Bus Stand Area','Market Area','Ward 1','Ward 2','Ward 3','Ward 4','Ward 5'].map((v) => <option key={v} value={v} />)}
@@ -397,13 +395,11 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
 
             <Field label="Sub Area / Landmark">
               <input value={draft.sub_area} onChange={(e) => updateDraft({ sub_area: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'sub_area')}
                 className={inputCls} placeholder="e.g. Near Police Station" maxLength={100} />
             </Field>
 
             <Field label="Address">
               <input value={draft.address} onChange={(e) => updateDraft({ address: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'address')}
                 className={inputCls} placeholder="Street / landmark" maxLength={250} />
             </Field>
 
@@ -422,13 +418,11 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
 
             <Field label="Description">
               <textarea value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'description')}
                 className={inputCls + ' min-h-[64px] resize-y'} placeholder="What does this shop sell?" maxLength={500} />
             </Field>
 
             <Field label="Keywords">
               <input value={draft.keywords} onChange={(e) => updateDraft({ keywords: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'keywords')}
                 className={inputCls} placeholder="e.g. grocery, medicines" maxLength={200} />
             </Field>
 
