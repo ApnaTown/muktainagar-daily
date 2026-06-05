@@ -11,6 +11,7 @@ import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
 import { AmenitiesPicker } from '@/components/shared/AmenitiesPicker';
 import { LocationMapPicker, MUKTAINAGAR_CENTER, type Coords } from '@/components/shared/LocationMapPicker';
+import { MarathiMirrorField } from '@/components/shared/MarathiMirrorField';
 import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import { uploadShopImage } from '@/lib/storageNaming';
 
@@ -70,6 +71,14 @@ export function RequestListingModal({ onClose }: Props) {
     longitude: '',
   });
   const [amenities, setAmenities] = useState<string[]>([]);
+
+  // Marathi mirror values + per-field blur signals (auto-translate on EN blur).
+  const [mr, setMr] = useState({
+    name: '', area: '', sub_area: '', address: '', description: '', keywords: '',
+  });
+  const [mrBlur, setMrBlur] = useState({ name: 0, area: 0, sub_area: 0, address: 0, description: 0, keywords: 0 });
+  const bumpMr = (k: keyof typeof mrBlur) => setMrBlur((b) => ({ ...b, [k]: b[k] + 1 }));
+  const [showMr, setShowMr] = useState(false);
 
   // The embedded map always opens centred on Muktainagar so the user has a
   // predictable starting view. They can tap "Use my GPS location" below the
@@ -400,6 +409,7 @@ export function RequestListingModal({ onClose }: Props) {
 
           <Field label="Shop Name *">
             <input value={form.name} onChange={(e) => { set('name', e.target.value); clearErr('name'); }}
+              onBlur={() => bumpMr('name')}
               className={inputCls + (errors.name ? ' border-destructive' : '')} placeholder="e.g. Sharma General Store" maxLength={120} />
             {errors.name && <Err msg={errors.name} />}
           </Field>
@@ -419,12 +429,14 @@ export function RequestListingModal({ onClose }: Props) {
 
           <Field label="Address (Street / Landmark) *">
             <input value={form.address} onChange={(e) => { set('address', e.target.value); clearErr('address'); }}
+              onBlur={() => bumpMr('address')}
               className={inputCls + (errors.address ? ' border-destructive' : '')} placeholder="e.g. Near Bus Stand, Station Road" maxLength={250} />
             {errors.address && <Err msg={errors.address} />}
           </Field>
 
           <Field label="Area / Locality *">
             <input value={form.area} onChange={(e) => { set('area', e.target.value); clearErr('area'); }}
+              onBlur={() => bumpMr('area')}
               className={inputCls + (errors.area ? ' border-destructive' : '')} placeholder="e.g. Main Road, Muktainagar"
               list="req-common-areas" maxLength={100} />
             <datalist id="req-common-areas">
@@ -435,17 +447,20 @@ export function RequestListingModal({ onClose }: Props) {
 
           <Field label="Sub Area / Landmark (optional)">
             <input value={form.sub_area} onChange={(e) => set('sub_area', e.target.value)}
+              onBlur={() => bumpMr('sub_area')}
               className={inputCls} placeholder="e.g. Near Police Station, Opp. Bank" maxLength={100} />
           </Field>
 
           <Field label="Description (optional)">
             <textarea value={form.description} onChange={(e) => set('description', e.target.value)}
+              onBlur={() => bumpMr('description')}
               className={inputCls + ' min-h-[72px] resize-y'} placeholder="What does your shop sell? Any special services?"
               maxLength={500} />
           </Field>
 
           <Field label="Keywords (optional)">
             <input value={form.keywords} onChange={(e) => set('keywords', e.target.value)}
+              onBlur={() => bumpMr('keywords')}
               className={inputCls} placeholder="e.g. grocery, medicines, electronics" maxLength={200} />
             <p className="text-[11px] text-muted-foreground mt-1">Separate keywords with commas</p>
           </Field>
@@ -453,6 +468,42 @@ export function RequestListingModal({ onClose }: Props) {
           <Field label="Amenities (optional)">
             <AmenitiesPicker value={amenities} onChange={setAmenities} />
           </Field>
+
+          {/* Marathi mirror — auto-translates from each English field via MyMemory.
+              Phase 1: collected in UI for the user to review. Persistence to
+              shop_requests / shop_translations lands once the backend wireup
+              ships. */}
+          <div className="border border-border rounded-xl">
+            <button
+              type="button"
+              onClick={() => setShowMr((v) => !v)}
+              className="w-full flex items-center justify-between px-4 py-3 text-sm font-bold text-foreground hover:bg-muted/40 transition-colors rounded-xl"
+            >
+              <span className="flex items-center gap-2">🌐 मराठी अनुवाद (Marathi version — optional)</span>
+              <span className="text-xs text-muted-foreground font-normal">{showMr ? '▲' : '▼'}</span>
+            </button>
+            {showMr && (
+              <div className="px-4 pb-4 space-y-3">
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  Tap <strong>Translate</strong> next to any field to auto-fill from your English entry. Cached on this device so repeat phrases never re-call the API. Edit freely.
+                </p>
+                <MarathiMirrorField label="Shop name (मराठी)" source={form.name} value={mr.name}
+                  onChange={(v) => setMr((m) => ({ ...m, name: v }))} sourceBlurSignal={mrBlur.name} maxLength={120} />
+                <div className="grid grid-cols-2 gap-3">
+                  <MarathiMirrorField label="Area (परिसर)" source={form.area} value={mr.area}
+                    onChange={(v) => setMr((m) => ({ ...m, area: v }))} sourceBlurSignal={mrBlur.area} maxLength={80} />
+                  <MarathiMirrorField label="Sub-area (उप-परिसर)" source={form.sub_area} value={mr.sub_area}
+                    onChange={(v) => setMr((m) => ({ ...m, sub_area: v }))} sourceBlurSignal={mrBlur.sub_area} maxLength={80} />
+                </div>
+                <MarathiMirrorField label="Address (पत्ता)" source={form.address} value={mr.address}
+                  onChange={(v) => setMr((m) => ({ ...m, address: v }))} sourceBlurSignal={mrBlur.address} maxLength={200} />
+                <MarathiMirrorField label="Description (वर्णन)" source={form.description} value={mr.description}
+                  onChange={(v) => setMr((m) => ({ ...m, description: v }))} sourceBlurSignal={mrBlur.description} textarea rows={3} maxLength={500} />
+                <MarathiMirrorField label="Keywords (कीवर्ड)" source={form.keywords} value={mr.keywords}
+                  onChange={(v) => setMr((m) => ({ ...m, keywords: v }))} sourceBlurSignal={mrBlur.keywords} maxLength={200} />
+              </div>
+            )}
+          </div>
 
           {/* ── Section: Location ─────────────────────────────── */}
           <SectionDivider label="Location" />

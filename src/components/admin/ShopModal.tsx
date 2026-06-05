@@ -16,6 +16,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { useInvalidateTranslations } from '@/hooks/useTranslationsCache';
+import { MarathiMirrorField } from '@/components/shared/MarathiMirrorField';
 
 type DupeShopInfo = {
   id: string; name: string; phone: string; area: string | null;
@@ -68,6 +69,13 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
   const [mr, setMr] = useState({
     name: '', description: '', address: '', area: '', sub_area: '', keywords: '',
   });
+  // Per-field counters bumped on English-input blur to trigger auto-translate
+  // inside the matching MarathiMirrorField. One number per field.
+  const [mrBlur, setMrBlur] = useState({
+    name: 0, description: 0, address: 0, area: 0, sub_area: 0, keywords: 0,
+  });
+  const bumpMr = (k: keyof typeof mrBlur) =>
+    setMrBlur((b) => ({ ...b, [k]: b[k] + 1 }));
   const [showMr, setShowMr] = useState(false);
   const invalidateTx = useInvalidateTranslations();
 
@@ -383,6 +391,7 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
 
             <Field label="Shop Name *">
               <input value={form.name} onChange={(e) => { set('name', e.target.value); setErrors((err) => ({ ...err, name: '' })); }}
+                onBlur={() => bumpMr('name')}
                 className={inputCls + (errors.name ? ' border-destructive' : '')} placeholder="e.g. Sharma General Store" maxLength={120} />
               {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
             </Field>
@@ -425,11 +434,13 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
 
             <Field label="Address (Street / Full address)">
               <input value={form.address} onChange={(e) => { set('address', e.target.value); setErrors((err) => ({ ...err, area: '' })); }}
+                onBlur={() => bumpMr('address')}
                 className={inputCls} placeholder="e.g. Near Bus Stand, Station Road" maxLength={250} />
             </Field>
 
             <Field label="Area / Locality *">
               <input value={form.area} onChange={(e) => { set('area', e.target.value); setErrors((err) => ({ ...err, area: '' })); }}
+                onBlur={() => bumpMr('area')}
                 className={inputCls + (errors.area ? ' border-destructive' : '')} placeholder="e.g. Main Road, Muktainagar"
                 list="admin-common-areas" maxLength={100} />
               <datalist id="admin-common-areas">
@@ -440,16 +451,19 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
 
             <Field label="Sub Area / Landmark (optional)">
               <input value={form.sub_area} onChange={(e) => set('sub_area', e.target.value)}
+                onBlur={() => bumpMr('sub_area')}
                 className={inputCls} placeholder="e.g. Near Police Station, Opp. Bank" maxLength={100} />
             </Field>
 
             <Field label="Description (optional)">
               <textarea value={form.description} onChange={(e) => set('description', e.target.value)}
+                onBlur={() => bumpMr('description')}
                 className={inputCls + ' min-h-[72px] resize-y'} placeholder="What does this shop sell? Any special services?" maxLength={500} />
             </Field>
 
             <Field label="Keywords (optional)">
               <input value={form.keywords} onChange={(e) => set('keywords', e.target.value)}
+                onBlur={() => bumpMr('keywords')}
                 className={inputCls} placeholder="e.g. grocery, medicines, electronics" maxLength={200} />
               <p className="text-[11px] text-muted-foreground mt-1">Separate keywords with commas</p>
             </Field>
@@ -569,28 +583,61 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
               {showMr && (
                 <div className="px-4 pb-4 space-y-3">
                   <p className="text-[11px] text-muted-foreground leading-snug">
-                    Optional. Shown to users who select मराठी. English values are used as fallback when blank.
+                    Optional. Auto-fills from English using MyMemory when you tap <strong>Translate</strong> (or just leave an English field — it auto-translates on blur if Marathi is empty). Edit freely. English values are used as fallback when blank.
                   </p>
-                  <Field label="Shop name (मराठी)">
-                    <input value={mr.name} onChange={(e) => setMr((m) => ({ ...m, name: e.target.value }))} className={inputCls} placeholder="उदा. शर्मा जनरल स्टोअर" lang="mr" maxLength={120} />
-                  </Field>
+                  <MarathiMirrorField
+                    label="Shop name (मराठी)"
+                    source={form.name}
+                    value={mr.name}
+                    onChange={(v) => setMr((m) => ({ ...m, name: v }))}
+                    sourceBlurSignal={mrBlur.name}
+                    placeholder="उदा. शर्मा जनरल स्टोअर"
+                    maxLength={120}
+                  />
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Area (परिसर)">
-                      <input value={mr.area} onChange={(e) => setMr((m) => ({ ...m, area: e.target.value }))} className={inputCls} placeholder="उदा. मुख्य बाजार" lang="mr" maxLength={80} />
-                    </Field>
-                    <Field label="Sub-area (उप-परिसर)">
-                      <input value={mr.sub_area} onChange={(e) => setMr((m) => ({ ...m, sub_area: e.target.value }))} className={inputCls} lang="mr" maxLength={80} />
-                    </Field>
+                    <MarathiMirrorField
+                      label="Area (परिसर)"
+                      source={form.area}
+                      value={mr.area}
+                      onChange={(v) => setMr((m) => ({ ...m, area: v }))}
+                      sourceBlurSignal={mrBlur.area}
+                      placeholder="उदा. मुख्य बाजार"
+                      maxLength={80}
+                    />
+                    <MarathiMirrorField
+                      label="Sub-area (उप-परिसर)"
+                      source={form.sub_area}
+                      value={mr.sub_area}
+                      onChange={(v) => setMr((m) => ({ ...m, sub_area: v }))}
+                      sourceBlurSignal={mrBlur.sub_area}
+                      maxLength={80}
+                    />
                   </div>
-                  <Field label="Address (पत्ता)">
-                    <input value={mr.address} onChange={(e) => setMr((m) => ({ ...m, address: e.target.value }))} className={inputCls} lang="mr" maxLength={200} />
-                  </Field>
-                  <Field label="Description (वर्णन)">
-                    <textarea value={mr.description} onChange={(e) => setMr((m) => ({ ...m, description: e.target.value }))} className={inputCls} rows={3} lang="mr" maxLength={500} />
-                  </Field>
-                  <Field label="Keywords (कीवर्ड)">
-                    <input value={mr.keywords} onChange={(e) => setMr((m) => ({ ...m, keywords: e.target.value }))} className={inputCls} lang="mr" maxLength={200} />
-                  </Field>
+                  <MarathiMirrorField
+                    label="Address (पत्ता)"
+                    source={form.address}
+                    value={mr.address}
+                    onChange={(v) => setMr((m) => ({ ...m, address: v }))}
+                    sourceBlurSignal={mrBlur.address}
+                    maxLength={200}
+                  />
+                  <MarathiMirrorField
+                    label="Description (वर्णन)"
+                    source={form.description}
+                    value={mr.description}
+                    onChange={(v) => setMr((m) => ({ ...m, description: v }))}
+                    sourceBlurSignal={mrBlur.description}
+                    textarea rows={3}
+                    maxLength={500}
+                  />
+                  <MarathiMirrorField
+                    label="Keywords (कीवर्ड)"
+                    source={form.keywords}
+                    value={mr.keywords}
+                    onChange={(v) => setMr((m) => ({ ...m, keywords: v }))}
+                    sourceBlurSignal={mrBlur.keywords}
+                    maxLength={200}
+                  />
                 </div>
               )}
             </div>
