@@ -12,6 +12,7 @@ import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
 import { AmenitiesPicker } from '@/components/shared/AmenitiesPicker';
 import { LocationMapPicker, MUKTAINAGAR_CENTER, type Coords } from '@/components/shared/LocationMapPicker';
 import { MarathiMirrorField } from '@/components/shared/MarathiMirrorField';
+import { TranslateAllButton } from '@/components/shared/TranslateAllButton';
 import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import { uploadShopImage } from '@/lib/storageNaming';
 
@@ -72,12 +73,10 @@ export function RequestListingModal({ onClose }: Props) {
   });
   const [amenities, setAmenities] = useState<string[]>([]);
 
-  // Marathi mirror values + per-field blur signals (auto-translate on EN blur).
+  // Marathi mirror values (filled via a single Translate-all button).
   const [mr, setMr] = useState({
     name: '', area: '', sub_area: '', address: '', description: '', keywords: '',
   });
-  const [mrBlur, setMrBlur] = useState({ name: 0, area: 0, sub_area: 0, address: 0, description: 0, keywords: 0 });
-  const bumpMr = (k: keyof typeof mrBlur) => setMrBlur((b) => ({ ...b, [k]: b[k] + 1 }));
   const [showMr, setShowMr] = useState(false);
 
   // The embedded map always opens centred on Muktainagar so the user has a
@@ -478,22 +477,34 @@ export function RequestListingModal({ onClose }: Props) {
             </button>
             {showMr && (
               <div className="px-4 pb-4 space-y-3">
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  Tap <strong>Translate</strong> next to any field to auto-fill from your English entry. Cached on this device so repeat phrases never re-call the API. Edit freely.
-                </p>
-                <MarathiMirrorField label="Shop name (मराठी)" source={form.name} value={mr.name}
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] text-muted-foreground leading-snug flex-1">
+                    Tap <strong>Translate to Marathi</strong> once to auto-fill every empty Marathi field from your English values. Shared cache — repeat phrases are free. Edit freely.
+                  </p>
+                  <TranslateAllButton
+                    pairs={[
+                      { source: form.name, value: mr.name, onChange: (v) => setMr((m) => ({ ...m, name: v })) },
+                      { source: form.area, value: mr.area, onChange: (v) => setMr((m) => ({ ...m, area: v })) },
+                      { source: form.sub_area, value: mr.sub_area, onChange: (v) => setMr((m) => ({ ...m, sub_area: v })) },
+                      { source: form.address, value: mr.address, onChange: (v) => setMr((m) => ({ ...m, address: v })) },
+                      { source: form.description, value: mr.description, onChange: (v) => setMr((m) => ({ ...m, description: v })) },
+                      { source: form.keywords, value: mr.keywords, onChange: (v) => setMr((m) => ({ ...m, keywords: v })) },
+                    ]}
+                  />
+                </div>
+                <MarathiMirrorField label="Shop name (मराठी)" value={mr.name}
                   onChange={(v) => setMr((m) => ({ ...m, name: v }))} maxLength={120} />
                 <div className="grid grid-cols-2 gap-3">
-                  <MarathiMirrorField label="Area (परिसर)" source={form.area} value={mr.area}
+                  <MarathiMirrorField label="Area (परिसर)" value={mr.area}
                     onChange={(v) => setMr((m) => ({ ...m, area: v }))} maxLength={80} />
-                  <MarathiMirrorField label="Sub-area (उप-परिसर)" source={form.sub_area} value={mr.sub_area}
+                  <MarathiMirrorField label="Sub-area (उप-परिसर)" value={mr.sub_area}
                     onChange={(v) => setMr((m) => ({ ...m, sub_area: v }))} maxLength={80} />
                 </div>
-                <MarathiMirrorField label="Address (पत्ता)" source={form.address} value={mr.address}
+                <MarathiMirrorField label="Address (पत्ता)" value={mr.address}
                   onChange={(v) => setMr((m) => ({ ...m, address: v }))} maxLength={200} />
-                <MarathiMirrorField label="Description (वर्णन)" source={form.description} value={mr.description}
+                <MarathiMirrorField label="Description (वर्णन)" value={mr.description}
                   onChange={(v) => setMr((m) => ({ ...m, description: v }))} textarea rows={3} maxLength={500} />
-                <MarathiMirrorField label="Keywords (कीवर्ड)" source={form.keywords} value={mr.keywords}
+                <MarathiMirrorField label="Keywords (कीवर्ड)" value={mr.keywords}
                   onChange={(v) => setMr((m) => ({ ...m, keywords: v }))} maxLength={200} />
               </div>
             )}
