@@ -98,7 +98,7 @@ async function fetchSharedCache(srcNorm: string, dir: Direction): Promise<string
       .eq('source_text', srcNorm)
       .maybeSingle();
     if (error || !data) return null;
-    const row = data as { id: string; translated: string; hit_count: number };
+    const row = data as unknown as { id: string; translated: string; hit_count: number };
     // Best-effort bump; don't block on it.
     void supabase
       .from('translation_cache' as any)
