@@ -26,6 +26,7 @@ import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
 import { AmenitiesPicker } from '@/components/shared/AmenitiesPicker';
 import { MarathiMirrorField } from '@/components/shared/MarathiMirrorField';
+import { TranslateAllButton } from '@/components/shared/TranslateAllButton';
 import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -98,15 +99,6 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
   const [showCancel, setShowCancel]   = useState(false);
   const [errors, setErrors]           = useState<Record<string, string>>({});
   const [showMr, setShowMr]           = useState(false);
-  // Per-draft per-field blur counters that trigger MarathiMirrorField auto-translate.
-  type BlurKey = 'name' | 'area' | 'sub_area' | 'address' | 'description' | 'keywords';
-  const [mrBlur, setMrBlur] = useState<Record<string, Record<BlurKey, number>>>({});
-  const bumpMrBlur = (draftId: string, k: BlurKey) =>
-    setMrBlur((all) => {
-      const cur = all[draftId] || { name: 0, area: 0, sub_area: 0, address: 0, description: 0, keywords: 0 };
-      return { ...all, [draftId]: { ...cur, [k]: cur[k] + 1 } };
-    });
-  const getBlur = (draftId: string, k: BlurKey) => mrBlur[draftId]?.[k];
 
   const { data: categories = [] } = useQuery({
     queryKey: ['admin-categories'],
@@ -367,7 +359,6 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
 
             <Field label="Shop Name">
               <input value={draft.name} onChange={(e) => updateDraft({ name: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'name')}
                 className={inputCls} placeholder="e.g. Sharma General Store" maxLength={120} />
             </Field>
 
@@ -388,7 +379,6 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
                 )}
               </div>
               <input value={draft.area} onChange={(e) => updateDraft({ area: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'area')}
                 className={inputCls} placeholder="e.g. Main Road, Muktainagar" list="speed-common-areas" maxLength={100} />
               <datalist id="speed-common-areas">
                 {['Main Road','Station Road','Bus Stand Area','Market Area','Ward 1','Ward 2','Ward 3','Ward 4','Ward 5'].map((v) => <option key={v} value={v} />)}
@@ -397,13 +387,11 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
 
             <Field label="Sub Area / Landmark">
               <input value={draft.sub_area} onChange={(e) => updateDraft({ sub_area: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'sub_area')}
                 className={inputCls} placeholder="e.g. Near Police Station" maxLength={100} />
             </Field>
 
             <Field label="Address">
               <input value={draft.address} onChange={(e) => updateDraft({ address: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'address')}
                 className={inputCls} placeholder="Street / landmark" maxLength={250} />
             </Field>
 
@@ -422,13 +410,11 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
 
             <Field label="Description">
               <textarea value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'description')}
                 className={inputCls + ' min-h-[64px] resize-y'} placeholder="What does this shop sell?" maxLength={500} />
             </Field>
 
             <Field label="Keywords">
               <input value={draft.keywords} onChange={(e) => updateDraft({ keywords: e.target.value })}
-                onBlur={() => bumpMrBlur(draft.id, 'keywords')}
                 className={inputCls} placeholder="e.g. grocery, medicines" maxLength={200} />
             </Field>
 
@@ -448,23 +434,35 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
               </button>
               {showMr && (
                 <div className="px-4 pb-4 space-y-3">
-                  <p className="text-[11px] text-muted-foreground leading-snug">
-                    Optional. Tap <strong>Translate</strong> to auto-fill from the English field (cached locally so repeat phrases don't re-call the API). Edit freely. Saved alongside this shop on submit.
-                  </p>
-                  <MarathiMirrorField label="Shop name (मराठी)" source={draft.name} value={draft.mr_name}
-                    onChange={(v) => updateDraft({ mr_name: v })} sourceBlurSignal={getBlur(draft.id, 'name')} maxLength={120} />
-                  <div className="grid grid-cols-2 gap-3">
-                    <MarathiMirrorField label="Area (परिसर)" source={draft.area} value={draft.mr_area}
-                      onChange={(v) => updateDraft({ mr_area: v })} sourceBlurSignal={getBlur(draft.id, 'area')} maxLength={80} />
-                    <MarathiMirrorField label="Sub-area (उप-परिसर)" source={draft.sub_area} value={draft.mr_sub_area}
-                      onChange={(v) => updateDraft({ mr_sub_area: v })} sourceBlurSignal={getBlur(draft.id, 'sub_area')} maxLength={80} />
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[11px] text-muted-foreground leading-snug flex-1">
+                      Optional. Tap <strong>Translate to Marathi</strong> to auto-fill every empty Marathi field for this draft from the English values. Shared cache — repeats are free. Saved alongside this shop on submit.
+                    </p>
+                    <TranslateAllButton
+                      pairs={[
+                        { source: draft.name, value: draft.mr_name, onChange: (v) => updateDraft({ mr_name: v }) },
+                        { source: draft.area, value: draft.mr_area, onChange: (v) => updateDraft({ mr_area: v }) },
+                        { source: draft.sub_area, value: draft.mr_sub_area, onChange: (v) => updateDraft({ mr_sub_area: v }) },
+                        { source: draft.address, value: draft.mr_address, onChange: (v) => updateDraft({ mr_address: v }) },
+                        { source: draft.description, value: draft.mr_description, onChange: (v) => updateDraft({ mr_description: v }) },
+                        { source: draft.keywords, value: draft.mr_keywords, onChange: (v) => updateDraft({ mr_keywords: v }) },
+                      ]}
+                    />
                   </div>
-                  <MarathiMirrorField label="Address (पत्ता)" source={draft.address} value={draft.mr_address}
-                    onChange={(v) => updateDraft({ mr_address: v })} sourceBlurSignal={getBlur(draft.id, 'address')} maxLength={200} />
-                  <MarathiMirrorField label="Description (वर्णन)" source={draft.description} value={draft.mr_description}
-                    onChange={(v) => updateDraft({ mr_description: v })} sourceBlurSignal={getBlur(draft.id, 'description')} textarea rows={3} maxLength={500} />
-                  <MarathiMirrorField label="Keywords (कीवर्ड)" source={draft.keywords} value={draft.mr_keywords}
-                    onChange={(v) => updateDraft({ mr_keywords: v })} sourceBlurSignal={getBlur(draft.id, 'keywords')} maxLength={200} />
+                  <MarathiMirrorField label="Shop name (मराठी)" value={draft.mr_name}
+                    onChange={(v) => updateDraft({ mr_name: v })} maxLength={120} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <MarathiMirrorField label="Area (परिसर)" value={draft.mr_area}
+                      onChange={(v) => updateDraft({ mr_area: v })} maxLength={80} />
+                    <MarathiMirrorField label="Sub-area (उप-परिसर)" value={draft.mr_sub_area}
+                      onChange={(v) => updateDraft({ mr_sub_area: v })} maxLength={80} />
+                  </div>
+                  <MarathiMirrorField label="Address (पत्ता)" value={draft.mr_address}
+                    onChange={(v) => updateDraft({ mr_address: v })} maxLength={200} />
+                  <MarathiMirrorField label="Description (वर्णन)" value={draft.mr_description}
+                    onChange={(v) => updateDraft({ mr_description: v })} textarea rows={3} maxLength={500} />
+                  <MarathiMirrorField label="Keywords (कीवर्ड)" value={draft.mr_keywords}
+                    onChange={(v) => updateDraft({ mr_keywords: v })} maxLength={200} />
                 </div>
               )}
             </div>
