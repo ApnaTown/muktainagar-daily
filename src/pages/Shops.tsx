@@ -23,6 +23,10 @@ import { useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 const PAGE_SIZE = 10;
 
+function sameSearchParams(a: URLSearchParams, b: URLSearchParams) {
+  return a.toString() === b.toString();
+}
+
 function ShopSkeleton() {
   return (
     <div className="rounded-xl border border-border p-4 skeleton-shimmer">
@@ -105,6 +109,7 @@ export default function Shops() {
     selectedAreas.forEach((a) => params.append('area', a));
     selectedCategories.forEach((c) => params.append('category', c));
     if (page > 1) params.set('page', String(page));
+    if (sameSearchParams(params, searchParams)) return;
     setSearchParams(params, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, availability, verifiedOnly, selectedAreas, selectedCategories, page]);
@@ -131,6 +136,7 @@ export default function Shops() {
 
   const { data: shops = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['shops', 'all', debouncedSearch],
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
       // B1 — slim select: only the columns the list page actually renders.
       // Reads from shops_with_claim view so cards can show the Claimed chip

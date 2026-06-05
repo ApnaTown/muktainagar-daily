@@ -29,6 +29,10 @@ async function logEngagement(shopId: string, eventType: 'call' | 'whatsapp') {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function sameSearchParams(a: URLSearchParams, b: URLSearchParams) {
+  return a.toString() === b.toString();
+}
+
 export default function ShopDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -43,6 +47,7 @@ export default function ShopDetail() {
 
   const { data: rawShop, isLoading } = useQuery({
     queryKey: ['shop', id],
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
       const isUuid = UUID_RE.test(id!);
       // Try slug first; fall back to id for legacy UUID links
@@ -81,8 +86,11 @@ export default function ShopDetail() {
   useEffect(() => {
     if (shop && user && params.get('claim') === '1') {
       setShowClaim(true);
-      params.delete('claim');
-      setParams(params, { replace: true });
+      const nextParams = new URLSearchParams(params);
+      nextParams.delete('claim');
+      if (!sameSearchParams(nextParams, params)) {
+        setParams(nextParams, { replace: true });
+      }
     }
   }, [shop, user, params, setParams]);
 
