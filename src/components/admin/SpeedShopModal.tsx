@@ -23,6 +23,7 @@ import { parseGoogleMapsLink } from '@/lib/mapsUtils';
 import { inputCls } from './adminHelpers';
 import { uploadShopImage } from '@/lib/storageNaming';
 import { TimePickerField } from '@/components/shared/TimePickerField';
+import { translateEnToMr } from '@/lib/translateApi';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
 import { AmenitiesPicker } from '@/components/shared/AmenitiesPicker';
 import { MarathiMirrorField } from '@/components/shared/MarathiMirrorField';
@@ -231,8 +232,16 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
           await supabase.from('shop_categories').insert({ shop_id: inserted.id, category_id: d.category_id });
         }
 
-        // Marathi translation (only when admin entered or auto-translated any field)
-        const mrPayload = {
+        // Marathi translation: auto-fill blanks from English source.
+        const enSrc: Record<string, string> = {
+          name: d.name.trim(),
+          area: d.area.trim(),
+          sub_area: d.sub_area.trim(),
+          address: d.address.trim(),
+          description: d.description.trim(),
+          keywords: d.keywords.trim(),
+        };
+        const mrPayload: Record<string, string | null> = {
           name: d.mr_name.trim() || null,
           area: d.mr_area.trim() || null,
           sub_area: d.mr_sub_area.trim() || null,
@@ -240,6 +249,15 @@ export function SpeedShopModal({ onClose, onDone }: Props) {
           description: d.mr_description.trim() || null,
           keywords: d.mr_keywords.trim() || null,
         };
+        await Promise.all(
+          Object.keys(enSrc).map(async (k) => {
+            if (mrPayload[k] || !enSrc[k]) return;
+            try {
+              const out = (await translateEnToMr(enSrc[k])).trim();
+              if (out && out.toLowerCase() !== enSrc[k].toLowerCase()) mrPayload[k] = out;
+            } catch { /* skip */ }
+          }),
+        );
         if (inserted?.id && Object.values(mrPayload).some(Boolean)) {
           await (supabase as any).from('shop_translations').upsert(
             { shop_id: inserted.id, locale: 'mr', ...mrPayload },

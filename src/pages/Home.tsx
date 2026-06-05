@@ -19,7 +19,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { useT } from '@/i18n';
-import { useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
+import { useLocalizeCategoryName, useLocalizedShop } from '@/hooks/useTranslationsCache';
 
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 
@@ -34,8 +34,9 @@ function CategorySkeleton() {
 }
 
 /** Compact card used in horizontal scroll rows */
-function CompactShopCard({ shop }: { shop: any }) {
+function CompactShopCard({ shop: rawShop }: { shop: any }) {
   const navigate = useNavigate();
+  const shop = useLocalizedShop(rawShop) || rawShop;
   const open = isShopOpen(shop);
   const [imgError, setImgError] = useState(false);
   const shopPath = shop.slug ? `/shop/${shop.slug}` : `/shop/${shop.id}`;

@@ -18,6 +18,7 @@ import {
 import { useInvalidateTranslations } from '@/hooks/useTranslationsCache';
 import { MarathiMirrorField } from '@/components/shared/MarathiMirrorField';
 import { TranslateAllButton } from '@/components/shared/TranslateAllButton';
+import { translateEnToMr } from '@/lib/translateApi';
 
 type DupeShopInfo = {
   id: string; name: string; phone: string; area: string | null;
@@ -297,9 +298,19 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
       }
     }
 
-    // Persist Marathi translation (upsert when any field set; delete when all blank)
+    // Persist Marathi translation. Auto-translate any blank Marathi fields
+    // from the English source so even admins who skip the Marathi tab still
+    // get Marathi rendering on the public site.
     if (shopId) {
-      const trimmedMr = {
+      const enSource = {
+        name: form.name.trim(),
+        description: form.description.trim(),
+        address: form.address.trim(),
+        area: form.area.trim() ? normalizeArea(form.area) : '',
+        sub_area: form.sub_area.trim(),
+        keywords: form.keywords.trim(),
+      };
+      const mrFinal: Record<string, string | null> = {
         name: mr.name.trim() || null,
         description: mr.description.trim() || null,
         address: mr.address.trim() || null,
@@ -307,14 +318,31 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
         sub_area: mr.sub_area.trim() || null,
         keywords: mr.keywords.trim() || null,
       };
-      const hasAny = Object.values(trimmedMr).some(Boolean);
+      // Auto-fill blanks via translate API (best-effort, never blocks save)
+      let autoFilled = 0;
+      await Promise.all(
+        (Object.keys(enSource) as (keyof typeof enSource)[]).map(async (k) => {
+          if (mrFinal[k]) return;
+          const src = enSource[k];
+          if (!src) return;
+          try {
+            const out = (await translateEnToMr(src)).trim();
+            if (out && out.toLowerCase() !== src.toLowerCase()) {
+              mrFinal[k] = out;
+              autoFilled += 1;
+            }
+          } catch { /* skip on failure */ }
+        }),
+      );
+      const hasAny = Object.values(mrFinal).some(Boolean);
       if (hasAny) {
         await (supabase as any)
           .from('shop_translations')
           .upsert(
-            { shop_id: shopId, locale: 'mr', ...trimmedMr },
+            { shop_id: shopId, locale: 'mr', ...mrFinal },
             { onConflict: 'shop_id,locale' },
           );
+        if (autoFilled > 0) toast.success(`Marathi auto-filled (${autoFilled} field${autoFilled === 1 ? '' : 's'})`);
       } else if (isEdit) {
         await (supabase as any)
           .from('shop_translations')

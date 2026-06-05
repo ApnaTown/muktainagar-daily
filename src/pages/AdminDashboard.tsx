@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical, Download, Upload } from 'lucide-react';
+import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical, Download, Upload, Languages } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
@@ -21,6 +21,7 @@ import { CsvImportModal } from '@/components/admin/CsvImportModal';
 import { SpeedShopModal } from '@/components/admin/SpeedShopModal';
 import { MasterExportModal } from '@/components/admin/MasterExportModal';
 import { MasterImportModal } from '@/components/admin/MasterImportModal';
+import { MarathiBackfillModal } from '@/components/admin/MarathiBackfillModal';
 
 type Tab = 'shops' | 'categories' | 'analytics' | 'inbox' | 'quality';
 const INBOX_BRANCH_KEY = 'admin-inbox-branch';
@@ -33,6 +34,7 @@ export default function AdminDashboard() {
   const [showSpeedForm, setShowSpeedForm] = useState(false);
   const [showMasterExport, setShowMasterExport] = useState(false);
   const [showMasterImport, setShowMasterImport] = useState(false);
+  const [showMrBackfill, setShowMrBackfill] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -167,6 +169,29 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {/* Marathi translation backfill */}
+        <div className="mb-4 rounded-xl border bg-gradient-to-r from-secondary/10 via-background to-primary/5 p-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-secondary/15 text-secondary flex items-center justify-center shrink-0" style={{ color: 'hsl(var(--secondary))' }}>
+              <Languages className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-foreground leading-tight">Marathi translations</div>
+              <div className="text-[11px] text-muted-foreground leading-snug truncate">
+                Auto-fill missing Marathi names for shops & categories
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowMrBackfill(true)}
+            className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 active:scale-95 transition flex items-center gap-1.5 shrink-0"
+          >
+            <Languages className="w-3.5 h-3.5" /> Backfill
+          </button>
+        </div>
+
+
 
         {/* Tabs */}
         <div className="sticky top-[56px] z-20 -mx-4 px-4 py-2 bg-muted/95 backdrop-blur supports-[backdrop-filter]:bg-muted/80 mb-3 flex gap-2 overflow-x-auto scrollbar-none">
@@ -264,6 +289,7 @@ export default function AdminDashboard() {
           }}
         />
       )}
+      <MarathiBackfillModal open={showMrBackfill} onClose={() => setShowMrBackfill(false)} />
     </div>
   );
 }
