@@ -19,7 +19,8 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { useT } from '@/i18n';
-import { useLocalizeCategoryName, useLocalizedShop } from '@/hooks/useTranslationsCache';
+import { useLocalizeCategoryName, useLocalizedShop, useShopTranslations, useCategoryTranslations } from '@/hooks/useTranslationsCache';
+import { buildShopFuse, fuzzySearchShops } from '@/lib/fuzzySearch';
 
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 
@@ -239,24 +240,19 @@ export default function Home() {
   const openNowCount = useMemo(() => shops.filter((s) => isShopOpen(s)).length, [shops]);
   const verifiedCount = useMemo(() => shops.filter((s: any) => s.is_verified).length, [shops]);
 
-  // Autocomplete suggestions — top 5 matching shops
+  // Marathi overlays power bilingual + typo-tolerant search.
+  const { data: shopTrMap } = useShopTranslations();
+  const { data: catTrMap } = useCategoryTranslations();
+  const homeFuse = useMemo(
+    () => buildShopFuse((shops as any[]) ?? [], shopTrMap, catTrMap),
+    [shops, shopTrMap, catTrMap],
+  );
+
+  // Autocomplete suggestions — top 5 fuzzy matches (typo-tolerant, EN+MR)
   const searchSuggestions = useMemo(() => {
     if (!searchFocused || search.trim().length < 2) return [];
-    const q = search.trim().toLowerCase();
-    const results: any[] = [];
-    for (const shop of shops as any[]) {
-      if (results.length >= 5) break;
-      const catNames = (shop.shop_categories || [])
-        .map((sc: any) => sc.categories?.name || '')
-        .filter(Boolean);
-      const haystack = [shop.name, shop.area, shop.sub_area, shop.address, shop.description, shop.keywords, ...catNames]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      if (haystack.includes(q)) results.push(shop);
-    }
-    return results;
-  }, [shops, search, searchFocused]);
+    return fuzzySearchShops(homeFuse, shops as any[], search, shopTrMap, catTrMap, 5);
+  }, [homeFuse, shops, search, searchFocused, shopTrMap, catTrMap]);
 
   const catShopCounts = useMemo(() => {
     const counts: Record<string, number> = {};

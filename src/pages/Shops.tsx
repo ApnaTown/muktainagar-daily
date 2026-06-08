@@ -18,7 +18,8 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { useT } from '@/i18n';
-import { useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
+import { useLocalizeCategoryName, useShopTranslations, useCategoryTranslations } from '@/hooks/useTranslationsCache';
+import { buildShopFuse, fuzzySearchShops } from '@/lib/fuzzySearch';
 
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 const PAGE_SIZE = 10;
@@ -134,36 +135,36 @@ export default function Shops() {
   }, [qc]), 60_000);
 
   const { data: shops = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['shops', 'all', debouncedSearch],
+    queryKey: ['shops', 'all'],
     placeholderData: (previousData) => previousData,
     queryFn: async () => {
-      // B1 — slim select: only the columns the list page actually renders.
-      // Reads from shops_with_claim view so cards can show the Claimed chip
-      // without exposing shop_owners to anonymous users.
-      let query = (supabase as any)
+      // Fetch all active shops once; fuzzy search runs client-side so we get
+      // typo tolerance + Marathi matching without extra round-trips.
+      const { data, error } = await (supabase as any)
         .from('shops_with_claim')
         .select(
-          'id, name, slug, area, sub_area, address, image_url, phone, whatsapp, opening_time, closing_time, is_open, is_verified, is_claimed, latitude, longitude, shop_categories(categories(name, icon, is_active))'
+          'id, name, slug, area, sub_area, address, description, keywords, image_url, phone, whatsapp, opening_time, closing_time, is_open, is_verified, is_claimed, latitude, longitude, shop_categories(category_id, categories(name, icon, is_active))'
         )
         .eq('is_active', true)
         .order('name');
-
-      if (debouncedSearch) {
-        // Normalize: trim, collapse multiple spaces
-        const normalized = debouncedSearch.trim().replace(/\s+/g, ' ');
-        const isNumeric = /^\d+$/.test(normalized) && normalized.length >= 3;
-        if (isNumeric) {
-          query = query.or(`phone.ilike.%${normalized}%,whatsapp.ilike.%${normalized}%`);
-        } else {
-          query = query.or(`name.ilike.%${normalized}%,area.ilike.%${normalized}%,address.ilike.%${normalized}%`);
-        }
-      }
-
-      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
   });
+
+  // Marathi overlays — used to build the bilingual fuzzy index.
+  const { data: shopTrMap } = useShopTranslations();
+  const { data: catTrMap } = useCategoryTranslations();
+
+  const fuse = useMemo(
+    () => buildShopFuse((shops as any[]) ?? [], shopTrMap, catTrMap),
+    [shops, shopTrMap, catTrMap],
+  );
+
+  const searchedShops = useMemo(() => {
+    if (!debouncedSearch.trim()) return shops as any[];
+    return fuzzySearchShops(fuse, shops as any[], debouncedSearch, shopTrMap, catTrMap);
+  }, [fuse, shops, debouncedSearch, shopTrMap, catTrMap]);
 
   // Derive sorted unique areas
   const areaOptions = useMemo(() => {
@@ -219,24 +220,11 @@ export default function Shops() {
     return map;
   }, [shops]);
 
-  // Autocomplete suggestions — top 5 matching shops
+  // Autocomplete suggestions — top 5 fuzzy matches (typo-tolerant, EN+MR)
   const searchSuggestions = useMemo(() => {
     if (!searchFocused || localSearch.trim().length < 2) return [];
-    const q = localSearch.trim().toLowerCase();
-    const results: any[] = [];
-    for (const shop of shops as any[]) {
-      if (results.length >= 5) break;
-      const catNames = (shop.shop_categories || [])
-        .map((sc: any) => sc.categories?.name || '')
-        .filter(Boolean);
-      const haystack = [shop.name, shop.area, shop.sub_area, shop.address, shop.description, shop.keywords, ...catNames]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      if (haystack.includes(q)) results.push(shop);
-    }
-    return results;
-  }, [shops, localSearch, searchFocused]);
+    return fuzzySearchShops(fuse, shops as any[], localSearch, shopTrMap, catTrMap, 5);
+  }, [fuse, shops, localSearch, searchFocused, shopTrMap, catTrMap]);
 
   // Top 3 categories for quick chips
   const topCategories = useMemo(() => {
@@ -258,8 +246,8 @@ export default function Shops() {
   }, [shopOpenMap]);
 
   const filteredShops = useMemo(() =>
-    (shops as any[]).filter((s) => applyFilters(s, availability, selectedAreas, selectedCategories, verifiedOnly)),
-    [shops, availability, selectedAreas, selectedCategories, verifiedOnly, applyFilters]
+    (searchedShops as any[]).filter((s) => applyFilters(s, availability, selectedAreas, selectedCategories, verifiedOnly)),
+    [searchedShops, availability, selectedAreas, selectedCategories, verifiedOnly, applyFilters]
   );
 
   // In-memory pagination — no extra network calls needed
@@ -269,8 +257,8 @@ export default function Shops() {
 
   // Preview count while sheet is open
   const sheetPreviewCount = useMemo(() =>
-    (shops as any[]).filter((s) => applyFilters(s, sheetAvailability, sheetAreas, sheetCategories, sheetVerifiedOnly)).length,
-    [shops, sheetAvailability, sheetAreas, sheetCategories, sheetVerifiedOnly, applyFilters]
+    (searchedShops as any[]).filter((s) => applyFilters(s, sheetAvailability, sheetAreas, sheetCategories, sheetVerifiedOnly)).length,
+    [searchedShops, sheetAvailability, sheetAreas, sheetCategories, sheetVerifiedOnly, applyFilters]
   );
 
   const openCount = useMemo(() => shops.filter((s: any) => isShopOpen(s)).length, [shops]);
