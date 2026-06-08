@@ -32,6 +32,57 @@ export type Database = {
         }
         Relationships: []
       }
+      banners: {
+        Row: {
+          click_count: number
+          close_enable_seconds: number
+          created_at: string
+          end_date: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          placement: string
+          popup_delay_seconds: number
+          start_date: string | null
+          target_url: string
+          title: string
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          click_count?: number
+          close_enable_seconds?: number
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          placement: string
+          popup_delay_seconds?: number
+          start_date?: string | null
+          target_url: string
+          title: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          click_count?: number
+          close_enable_seconds?: number
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          placement?: string
+          popup_delay_seconds?: number
+          start_date?: string | null
+          target_url?: string
+          title?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -820,6 +871,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_banner_click: { Args: { _id: string }; Returns: undefined }
+      increment_banner_view: { Args: { _id: string }; Returns: undefined }
       is_shop_owner: {
         Args: { _shop_id: string; _user_id: string }
         Returns: boolean
