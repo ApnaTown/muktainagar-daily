@@ -521,21 +521,21 @@ export default function Home() {
         </div>
 
         <div className="max-w-lg mx-auto relative z-10">
-          {/* Brand Row — logo+title centered, menu button pinned to right */}
-          <div className="relative flex items-center justify-center gap-3 mb-1">
+          {/* Brand Row — logo+title centered, actions pinned right */}
+          <div className="relative flex items-center justify-center gap-2 sm:gap-3 mb-1">
             <div className="shrink-0 drop-shadow-md animate-[logo-enter_0.6s_cubic-bezier(0.34,1.56,0.64,1)_both]">
               <img
                 src={logoIcon}
                 alt="Muktainagar Daily Logo"
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-primary-foreground/20 shadow-lg"
+                className="w-11 h-11 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-2xl border-2 border-primary-foreground/20 shadow-lg"
               />
             </div>
-            <div className="flex flex-col">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight text-primary-foreground">
+            <div className="flex flex-col min-w-0 mr-16 sm:mr-0">
+              <h1 className="text-base sm:text-xl md:text-2xl font-bold tracking-tight leading-tight text-primary-foreground truncate">
                 Muktainagar Daily
               </h1>
               <span
-                className="text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase leading-none mt-0.5"
+                className="text-[9px] sm:text-[10px] md:text-[11px] font-semibold tracking-widest uppercase leading-none mt-0.5 truncate"
                 style={{ color: 'hsl(var(--secondary))' }}
               >
                 Local Business Directory

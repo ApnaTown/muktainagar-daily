@@ -4,7 +4,7 @@ import { PageSeo } from '@/components/seo/PageSeo';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, Search, X, RefreshCw, AlertCircle, SlidersHorizontal, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Search, X, AlertCircle, SlidersHorizontal, ShieldCheck } from 'lucide-react';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { ShopCard } from '@/components/ShopCard';
 import { isShopOpen } from '@/lib/shopUtils';
@@ -70,7 +70,7 @@ export default function Shops() {
   const [selectedAreas, setSelectedAreas] = useState<string[]>(initialAreas);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(initialCategories);
   const [verifiedOnly, setVerifiedOnly] = useState(filterParam === 'verified');
-  const [lastRefreshed, setLastRefreshed] = useState(new Date());
+  
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(() => {
     const p = parseInt(searchParams.get('page') || '1', 10);
@@ -131,7 +131,6 @@ export default function Shops() {
   // Auto-refresh open/closed status every 60 seconds
   useInterval(useCallback(() => {
     qc.invalidateQueries({ queryKey: ['shops'] });
-    setLastRefreshed(new Date());
   }, [qc]), 60_000);
 
   const { data: shops = [], isLoading, isError, refetch } = useQuery({
@@ -380,13 +379,6 @@ export default function Shops() {
                 {isLoading ? 'Loading...' : `${pagedShops.length} of ${filteredShops.length} shops • ${openCount} open now`}
               </p>
             </div>
-            <button
-              onClick={() => { refetch(); setLastRefreshed(new Date()); }}
-              className="p-1.5 hover:bg-primary-foreground/10 rounded-lg transition-colors shrink-0"
-              title={`Last updated ${lastRefreshed.toLocaleTimeString()}`}
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
             <UserMenuDrawer />
           </div>
 
