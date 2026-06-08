@@ -75,10 +75,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     // user-dependent queries (e.g. ShopDetail's claim/owner checks) to
     // refetch on initial load, which looked like the page was loading twice.
     let lastUserId: string | null | undefined = undefined;
+    let lastAccessToken: string | null | undefined = undefined;
     const syncSession = (session: Session | null) => {
-      setSession(session);
-      setUser(session?.user ?? null);
       const nextId = session?.user?.id ?? null;
+      const nextToken = session?.access_token ?? null;
+      // Only push new objects into state when something actually changed.
+      // Without this guard, INITIAL_SESSION + getSession() + TOKEN_REFRESHED
+      // all re-set identical session objects, causing every page that
+      // consumes useAuth() to re-render on each navigation/tab focus.
+      if (nextToken !== lastAccessToken) {
+        lastAccessToken = nextToken;
+        setSession(session);
+        setUser(session?.user ?? null);
+      }
       if (nextId !== lastUserId) {
         lastUserId = nextId;
         fetchRoles(nextId ?? undefined);

@@ -210,6 +210,7 @@ export default function Home() {
 
   const { data: categories = [], isLoading: catsLoading } = useQuery({
     queryKey: ['categories'],
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('categories')
@@ -223,6 +224,7 @@ export default function Home() {
 
   const { data: shops = [] } = useQuery({
     queryKey: ['shops', 'all', ''],
+    placeholderData: (previousData) => previousData,
     queryFn: async () => {
       // B1 — slim select: only columns this page renders + the join shape used downstream.
       // Reads from shops_with_claim view to get is_claimed without exposing shop_owners.

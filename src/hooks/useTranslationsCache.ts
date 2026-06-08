@@ -110,6 +110,10 @@ export function useLocalizedShop<T extends { id: string; name?: string | null; d
   if (locale === 'en' || !data) return shop;
   const t = data.get(shop.id);
   if (!t) return shop;
+  // Note: we intentionally do NOT write to sessionStorage here — that's a
+  // side effect inside render. The full per-locale map is already persisted
+  // by `useShopTranslations` after its fetch, which is enough for the
+  // synchronous-hydration goal.
   const out: T = {
     ...shop,
     name: t.name ?? shop.name,
@@ -119,7 +123,6 @@ export function useLocalizedShop<T extends { id: string; name?: string | null; d
     sub_area: t.sub_area ?? shop.sub_area,
     keywords: t.keywords ?? shop.keywords,
   } as T;
-  ss.set(`md.tx.${locale}.shops.${shop.id}`, t);
   return out;
 }
 
