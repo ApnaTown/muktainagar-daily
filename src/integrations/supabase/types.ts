@@ -32,6 +32,57 @@ export type Database = {
         }
         Relationships: []
       }
+      banners: {
+        Row: {
+          click_count: number
+          close_enable_seconds: number
+          created_at: string
+          end_date: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          placement: string
+          popup_delay_seconds: number
+          start_date: string | null
+          target_url: string
+          title: string
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          click_count?: number
+          close_enable_seconds?: number
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          placement: string
+          popup_delay_seconds?: number
+          start_date?: string | null
+          target_url: string
+          title: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          click_count?: number
+          close_enable_seconds?: number
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          placement?: string
+          popup_delay_seconds?: number
+          start_date?: string | null
+          target_url?: string
+          title?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -236,6 +287,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "shop_claims_reviewed_profile_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_claims_reviewed_profile_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "shop_claims_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
@@ -250,14 +315,14 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shop_claims_user_id_fkey"
+            foreignKeyName: "shop_claims_user_profile_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shop_claims_user_id_fkey"
+            foreignKeyName: "shop_claims_user_profile_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
@@ -339,14 +404,14 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shop_owners_user_id_fkey"
+            foreignKeyName: "shop_owners_user_profile_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shop_owners_user_id_fkey"
+            foreignKeyName: "shop_owners_user_profile_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
@@ -506,7 +571,7 @@ export type Database = {
           name: string
           opening_time: string | null
           phone: string | null
-          slug: string
+          slug: string | null
           sub_area: string | null
           updated_at: string
           whatsapp: string | null
@@ -530,7 +595,7 @@ export type Database = {
           name: string
           opening_time?: string | null
           phone?: string | null
-          slug: string
+          slug?: string | null
           sub_area?: string | null
           updated_at?: string
           whatsapp?: string | null
@@ -554,7 +619,7 @@ export type Database = {
           name?: string
           opening_time?: string | null
           phone?: string | null
-          slug?: string
+          slug?: string | null
           sub_area?: string | null
           updated_at?: string
           whatsapp?: string | null
@@ -572,45 +637,33 @@ export type Database = {
       translation_cache: {
         Row: {
           created_at: string
+          direction: string
           hit_count: number
           id: string
           last_used_at: string
-          needs_review: boolean
-          provider: string
-          quality: number | null
-          source_hash: string
-          source_lang: string
           source_text: string
-          target_lang: string
-          translated_text: string
+          translated: string
+          updated_at: string
         }
         Insert: {
           created_at?: string
+          direction: string
           hit_count?: number
           id?: string
           last_used_at?: string
-          needs_review?: boolean
-          provider?: string
-          quality?: number | null
-          source_hash: string
-          source_lang: string
           source_text: string
-          target_lang: string
-          translated_text: string
+          translated: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
+          direction?: string
           hit_count?: number
           id?: string
           last_used_at?: string
-          needs_review?: boolean
-          provider?: string
-          quality?: number | null
-          source_hash?: string
-          source_lang?: string
           source_text?: string
-          target_lang?: string
-          translated_text?: string
+          translated?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -633,24 +686,67 @@ export type Database = {
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       profiles_public: {
         Row: {
+          created_at: string | null
           full_name: string | null
           id: string | null
         }
         Insert: {
+          created_at?: string | null
           full_name?: string | null
           id?: string | null
         }
         Update: {
+          created_at?: string | null
           full_name?: string | null
           id?: string | null
         }
         Relationships: []
+      }
+      shop_engagement_stats: {
+        Row: {
+          calls_30d: number | null
+          last_event_at: string | null
+          shop_id: string | null
+          total_30d: number | null
+          waps_30d: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_engagement_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_engagement_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shops_with_claim: {
         Row: {
@@ -745,7 +841,6 @@ export type Database = {
         Args: { _shop_id: string; _user_id: string }
         Returns: undefined
       }
-      bump_translation_cache: { Args: { _id: string }; Returns: undefined }
       generate_shop_slug: {
         Args: { p_exclude_id?: string; p_name: string }
         Returns: string
@@ -754,12 +849,19 @@ export type Database = {
         Args: { lim?: number }
         Returns: {
           area: string
+          calls_30d: number
+          closing_time: string
           id: string
           image_url: string
+          is_open: boolean
           is_verified: boolean
           name: string
+          opening_time: string
+          phone: string
           slug: string
           total_30d: number
+          waps_30d: number
+          whatsapp: string
         }[]
       }
       has_role: {
@@ -769,6 +871,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_banner_click: { Args: { _id: string }; Returns: undefined }
+      increment_banner_view: { Args: { _id: string }; Returns: undefined }
       is_shop_owner: {
         Args: { _shop_id: string; _user_id: string }
         Returns: boolean
@@ -787,14 +891,17 @@ export type Database = {
         Returns: {
           address: string
           area: string
+          closing_time: string
           id: string
           image_url: string
           is_open: boolean
           is_verified: boolean
           name: string
-          rank: number
+          opening_time: string
+          phone: string
+          score: number
           slug: string
-          sub_area: string
+          whatsapp: string
         }[]
       }
       shop_is_claimed: { Args: { _shop_id: string }; Returns: boolean }

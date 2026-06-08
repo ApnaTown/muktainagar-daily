@@ -1,173 +1,186 @@
 /**
- * Banner store — phase 1: localStorage only.
- * Pub/sub via window event so React components can re-render on writes.
- * Phase 2 will swap this implementation for Supabase reads/writes without
- * changing the public API (load/list/create/update/remove/subscribe).
+ * Banner store — phase 2: Supabase-backed.
+ *
+ * Public API kept close to phase 1, but list/CRUD/track functions now return
+ * Promises and read/write the `public.banners` table. React components read
+ * via `useBanners` hooks (React Query) instead of a sync external store.
+ *
+ * Per-device state that should NOT sync across users (popup-seen TTL +
+ * once-per-session view dedupe) still lives in localStorage / sessionStorage.
  */
-import { Banner, BannerPlacement, isBannerLive } from './types';
+import { supabase } from '@/integrations/supabase/client';
+import { Banner, BannerPlacement } from './types';
+import { slugifyShopName } from '@/lib/storageNaming';
 
-const KEY = 'md_banners_v1';
-const SEED_KEY = 'md_banners_seeded_v1';
+const BUCKET = 'shop-images'; // reuse existing public bucket; banner files prefixed
+const BANNER_PREFIX = 'banner-';
+
 const SEEN_PREFIX = 'md_banner_seen_';
 const SESSION_VIEW_PREFIX = 'md_banner_view_session_';
 const SEEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const EVENT = 'md-banners-change';
 
-function nowIso() { return new Date().toISOString(); }
-function uid() {
-  return 'b_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-}
+type Row = {
+  id: string;
+  title: string;
+  image_url: string;
+  target_url: string;
+  placement: string;
+  is_active: boolean;
+  popup_delay_seconds: number;
+  close_enable_seconds: number;
+  start_date: string | null;
+  end_date: string | null;
+  view_count: number;
+  click_count: number;
+  created_at: string;
+  updated_at: string;
+};
 
-function safeRead(): Banner[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  } catch { return []; }
-}
-
-function safeWrite(list: Banner[]) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(list));
-    window.dispatchEvent(new Event(EVENT));
-  } catch { /* quota or disabled — silently ignore */ }
-}
-
-const DEMO_BANNERS: Banner[] = [
-  {
-    id: 'seed-popup',
-    title: 'Festival sale — example popup',
-    image_url: 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=900&q=70',
-    target_url: 'https://wa.me/919999999999',
-    placement: 'popup',
-    is_active: true,
-    popup_delay_seconds: 2,
-    close_enable_seconds: 5,
-    view_count: 0,
-    click_count: 0,
-    created_at: nowIso(),
-    updated_at: nowIso(),
-  },
-  {
-    id: 'seed-home-inline',
-    title: 'Homepage inline example',
-    image_url: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1200&q=70',
-    target_url: 'https://maps.google.com',
-    placement: 'homepage_inline',
-    is_active: true,
-    popup_delay_seconds: 0,
-    close_enable_seconds: 0,
-    view_count: 0,
-    click_count: 0,
-    created_at: nowIso(),
-    updated_at: nowIso(),
-  },
-  {
-    id: 'seed-shops-inline',
-    title: 'Shops list inline example',
-    image_url: 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=1200&q=70',
-    target_url: 'https://example.com',
-    placement: 'shops_inline',
-    is_active: true,
-    popup_delay_seconds: 0,
-    close_enable_seconds: 0,
-    view_count: 0,
-    click_count: 0,
-    created_at: nowIso(),
-    updated_at: nowIso(),
-  },
-];
-
-function maybeSeed() {
-  if (typeof window === 'undefined') return;
-  try {
-    if (window.localStorage.getItem(SEED_KEY)) return;
-    if (safeRead().length === 0) safeWrite(DEMO_BANNERS);
-    window.localStorage.setItem(SEED_KEY, '1');
-  } catch { /* ignore */ }
-}
-
-maybeSeed();
-
-export function listBanners(): Banner[] {
-  return safeRead();
-}
-
-export function listBannersByPlacement(p: BannerPlacement): Banner[] {
-  return safeRead().filter((b) => b.placement === p && isBannerLive(b));
-}
-
-export function getBanner(id: string): Banner | undefined {
-  return safeRead().find((b) => b.id === id);
-}
-
-export function createBanner(input: Omit<Banner, 'id' | 'view_count' | 'click_count' | 'created_at' | 'updated_at'>): Banner {
-  const b: Banner = {
-    ...input,
-    id: uid(),
-    view_count: 0,
-    click_count: 0,
-    created_at: nowIso(),
-    updated_at: nowIso(),
+function rowToBanner(r: Row): Banner {
+  return {
+    id: r.id,
+    title: r.title,
+    image_url: r.image_url,
+    target_url: r.target_url,
+    placement: r.placement as BannerPlacement,
+    is_active: r.is_active,
+    popup_delay_seconds: r.popup_delay_seconds,
+    close_enable_seconds: r.close_enable_seconds,
+    start_date: r.start_date ?? undefined,
+    end_date: r.end_date ?? undefined,
+    view_count: r.view_count,
+    click_count: r.click_count,
+    created_at: r.created_at,
+    updated_at: r.updated_at,
   };
-  const list = safeRead();
-  list.unshift(b);
-  safeWrite(list);
-  return b;
 }
 
-export function updateBanner(id: string, patch: Partial<Banner>): Banner | undefined {
-  const list = safeRead();
-  const i = list.findIndex((b) => b.id === id);
-  if (i === -1) return undefined;
-  // TODO phase 2: when image_url changes, delete previous storage object.
-  list[i] = { ...list[i], ...patch, id: list[i].id, updated_at: nowIso() };
-  safeWrite(list);
-  return list[i];
+/* ---------------- Reads ---------------- */
+
+/** All banners (admin view). RLS exposes everything to admins only. */
+export async function listBanners(): Promise<Banner[]> {
+  const { data, error } = await supabase
+    .from('banners')
+    .select('*')
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(rowToBanner);
 }
 
-export function removeBanner(id: string): void {
-  // TODO phase 2: also delete the storage object for image_url.
-  const list = safeRead().filter((b) => b.id !== id);
-  safeWrite(list);
+/** Active, in-window banners for a placement. Public-safe — RLS filters too. */
+export async function listBannersByPlacement(p: BannerPlacement): Promise<Banner[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from('banners')
+    .select('*')
+    .eq('placement', p)
+    .eq('is_active', true)
+    .or(`start_date.is.null,start_date.lte.${today}`)
+    .or(`end_date.is.null,end_date.gte.${today}`)
+    .order('updated_at', { ascending: false })
+    .limit(5);
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(rowToBanner);
+}
+
+/* ---------------- Image upload ---------------- */
+
+/** Upload a banner image blob to the shared bucket. Returns the public URL. */
+export async function uploadBannerImage(blob: Blob, title: string): Promise<string> {
+  const slug = slugifyShopName(title) || 'banner';
+  const path = `${BANNER_PREFIX}${slug}-${Date.now()}.webp`;
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, blob, { contentType: 'image/webp', upsert: false });
+  if (error) throw error;
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+/** Best-effort delete of a banner image previously uploaded by this app. */
+export async function deleteBannerImage(publicUrl: string): Promise<void> {
+  if (!publicUrl) return;
+  const marker = `/object/public/${BUCKET}/`;
+  const idx = publicUrl.indexOf(marker);
+  if (idx === -1) return;
+  const path = decodeURIComponent(publicUrl.slice(idx + marker.length).split('?')[0]);
+  if (!path.startsWith(BANNER_PREFIX)) return; // safety: only touch banner files
+  try { await supabase.storage.from(BUCKET).remove([path]); } catch { /* ignore */ }
+}
+
+/* ---------------- Mutations ---------------- */
+
+export type BannerInput = Omit<
+  Banner,
+  'id' | 'view_count' | 'click_count' | 'created_at' | 'updated_at'
+>;
+
+export async function createBanner(input: BannerInput): Promise<Banner> {
+  const { data, error } = await supabase
+    .from('banners')
+    .insert({
+      title: input.title,
+      image_url: input.image_url,
+      target_url: input.target_url,
+      placement: input.placement,
+      is_active: input.is_active,
+      popup_delay_seconds: input.popup_delay_seconds,
+      close_enable_seconds: input.close_enable_seconds,
+      start_date: input.start_date ?? null,
+      end_date: input.end_date ?? null,
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return rowToBanner(data as Row);
+}
+
+export async function updateBanner(id: string, patch: Partial<BannerInput>): Promise<Banner> {
+  const payload: Record<string, unknown> = { ...patch };
+  if ('start_date' in patch) payload.start_date = patch.start_date ?? null;
+  if ('end_date' in patch)   payload.end_date   = patch.end_date ?? null;
+  const { data, error } = await supabase
+    .from('banners')
+    .update(payload)
+    .eq('id', id)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return rowToBanner(data as Row);
+}
+
+export async function removeBanner(id: string, imageUrl?: string): Promise<void> {
+  if (imageUrl) await deleteBannerImage(imageUrl);
+  const { error } = await supabase.from('banners').delete().eq('id', id);
+  if (error) throw error;
   try {
     window.localStorage.removeItem(SEEN_PREFIX + id);
     sessionStorage.removeItem(SESSION_VIEW_PREFIX + id);
   } catch { /* ignore */ }
 }
 
-export function toggleActive(id: string): void {
-  const b = getBanner(id);
-  if (b) updateBanner(id, { is_active: !b.is_active });
+export async function toggleActive(id: string, next: boolean): Promise<void> {
+  const { error } = await supabase.from('banners').update({ is_active: next }).eq('id', id);
+  if (error) throw error;
 }
 
-/* ---------------- Tracking (local-only demo) ---------------- */
+/* ---------------- Tracking ---------------- */
 
+/** Increment view_count once per browser session per banner. */
 export function trackView(id: string): void {
-  // One view per browser session per banner so a render loop can't inflate counts.
   try {
     const key = SESSION_VIEW_PREFIX + id;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
   } catch { /* ignore */ }
-  const list = safeRead();
-  const i = list.findIndex((b) => b.id === id);
-  if (i === -1) return;
-  list[i] = { ...list[i], view_count: (list[i].view_count || 0) + 1 };
-  safeWrite(list);
+  void supabase.rpc('increment_banner_view', { _id: id });
 }
 
 export function trackClick(id: string): void {
-  const list = safeRead();
-  const i = list.findIndex((b) => b.id === id);
-  if (i === -1) return;
-  list[i] = { ...list[i], click_count: (list[i].click_count || 0) + 1 };
-  safeWrite(list);
+  void supabase.rpc('increment_banner_click', { _id: id });
 }
 
-/* ---------------- Popup seen / TTL ---------------- */
+/* ---------------- Popup seen / TTL (per-device) ---------------- */
 
 export function wasPopupSeenRecently(id: string): boolean {
   try {
@@ -181,16 +194,4 @@ export function wasPopupSeenRecently(id: string): boolean {
 
 export function markPopupSeen(id: string): void {
   try { window.localStorage.setItem(SEEN_PREFIX + id, String(Date.now())); } catch { /* ignore */ }
-}
-
-/* ---------------- Subscribe ---------------- */
-
-export function subscribeBanners(cb: () => void): () => void {
-  const handler = () => cb();
-  window.addEventListener(EVENT, handler);
-  window.addEventListener('storage', handler);
-  return () => {
-    window.removeEventListener(EVENT, handler);
-    window.removeEventListener('storage', handler);
-  };
 }

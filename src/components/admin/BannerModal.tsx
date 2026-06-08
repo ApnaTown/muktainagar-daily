@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { Banner, BannerPlacement, PLACEMENT_LABELS, isValidTargetUrl } from '@/lib/banners/types';
-import { createBanner, updateBanner } from '@/lib/banners/store';
+import {
+  createBanner,
+  updateBanner,
+  uploadBannerImage,
+  deleteBannerImage,
+} from '@/lib/banners/store';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
 import { inputCls } from '@/components/admin/adminHelpers';
 
@@ -17,7 +22,10 @@ const CLOSE_OPTIONS = [0, 3, 5, 10, 15, 20];
 export function BannerModal({ banner, onClose, onSaved }: Props) {
   const isEdit = !!banner;
   const [title, setTitle] = useState(banner?.title ?? '');
+  // Existing remote URL (already uploaded) vs. a fresh local blob pending upload.
   const [imageUrl, setImageUrl] = useState(banner?.image_url ?? '');
+  const [pendingBlob, setPendingBlob] = useState<Blob | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>(banner?.image_url ?? '');
   const [targetUrl, setTargetUrl] = useState(banner?.target_url ?? '');
   const [placement, setPlacement] = useState<BannerPlacement>(banner?.placement ?? 'homepage_inline');
   const [isActive, setIsActive] = useState(banner?.is_active ?? true);
@@ -35,16 +43,20 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
 
-  const handleCropComplete = (_blob: Blob, dataUrl: string) => {
-    // Phase 1: keep the data URL as-is. Phase 2 will upload to storage and
-    // store the public URL here, then delete the previous object.
-    setImageUrl(dataUrl);
+  const handleCropComplete = (blob: Blob, dataUrl: string) => {
+    setPendingBlob(blob);
+    setPreviewUrl(dataUrl);
   };
 
-  const handleSave = () => {
+  const handleClear = () => {
+    setPendingBlob(null);
+    setPreviewUrl('');
+  };
+
+  const handleSave = async () => {
     setError(null);
     if (!title.trim()) { setError('Title is required'); return; }
-    if (!imageUrl) { setError('Banner image is required'); return; }
+    if (!pendingBlob && !imageUrl) { setError('Banner image is required'); return; }
     if (!isValidTargetUrl(targetUrl)) {
       setError('Destination URL must start with http:// or https://');
       return;
@@ -54,24 +66,38 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
       return;
     }
     setSaving(true);
-    const payload = {
-      title: title.trim(),
-      image_url: imageUrl,
-      target_url: targetUrl.trim(),
-      placement,
-      is_active: isActive,
-      popup_delay_seconds: placement === 'popup' ? popupDelay : 0,
-      close_enable_seconds: placement === 'popup' ? closeEnable : 0,
-      start_date: startDate || undefined,
-      end_date: endDate || undefined,
-    };
-    if (isEdit && banner) {
-      updateBanner(banner.id, payload);
-    } else {
-      createBanner(payload);
+    try {
+      let finalImageUrl = imageUrl;
+      if (pendingBlob) {
+        finalImageUrl = await uploadBannerImage(pendingBlob, title.trim());
+        // If editing and we replaced an existing image, delete the old file.
+        if (isEdit && banner?.image_url && banner.image_url !== finalImageUrl) {
+          await deleteBannerImage(banner.image_url);
+        }
+      }
+      const payload = {
+        title: title.trim(),
+        image_url: finalImageUrl,
+        target_url: targetUrl.trim(),
+        placement,
+        is_active: isActive,
+        popup_delay_seconds: placement === 'popup' ? popupDelay : 0,
+        close_enable_seconds: placement === 'popup' ? closeEnable : 0,
+        start_date: startDate || undefined,
+        end_date: endDate || undefined,
+      };
+      if (isEdit && banner) {
+        await updateBanner(banner.id, payload);
+      } else {
+        await createBanner(payload);
+      }
+      setImageUrl(finalImageUrl);
+      onSaved();
+    } catch (e) {
+      setError((e as Error).message || 'Failed to save banner');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    onSaved();
   };
 
   return (
@@ -107,8 +133,9 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
             <label className="text-xs font-semibold text-muted-foreground mb-1 block">Banner image <span className="text-destructive">*</span></label>
             <ImageCropPicker
               onCropComplete={handleCropComplete}
-              onClear={() => setImageUrl('')}
-              previewUrl={imageUrl || undefined}
+              onClear={handleClear}
+              previewUrl={previewUrl || undefined}
+              uploading={saving && !!pendingBlob}
               maxMB={5}
             />
             <p className="text-[11px] text-muted-foreground mt-1">
