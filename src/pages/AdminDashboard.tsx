@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical, Download, Upload, Languages } from 'lucide-react';
+import { MapPin, Home, LogOut, Store, Tag, BarChart2, Inbox, Wrench, MoreVertical, Download, Upload, Languages, Megaphone } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
@@ -15,6 +15,7 @@ import { CategoriesTab } from '@/components/admin/CategoriesTab';
 import { AnalyticsTab } from '@/components/admin/AnalyticsTab';
 import { DataQualityTab } from '@/components/admin/DataQualityTab';
 import { InboxTab } from '@/components/admin/InboxTab';
+import { AdvertisementsTab } from '@/components/admin/AdvertisementsTab';
 import { ShopModal } from '@/components/admin/ShopModal';
 import { CategoryModal } from '@/components/admin/CategoryModal';
 import { CsvImportModal } from '@/components/admin/CsvImportModal';
@@ -23,7 +24,7 @@ import { MasterExportModal } from '@/components/admin/MasterExportModal';
 import { MasterImportModal } from '@/components/admin/MasterImportModal';
 import { MarathiBackfillModal } from '@/components/admin/MarathiBackfillModal';
 
-type Tab = 'shops' | 'categories' | 'analytics' | 'inbox' | 'quality';
+type Tab = 'shops' | 'categories' | 'analytics' | 'inbox' | 'quality' | 'ads';
 const INBOX_BRANCH_KEY = 'admin-inbox-branch';
 
 export default function AdminDashboard() {
@@ -211,6 +212,12 @@ export default function AdminDashboard() {
             icon={<Wrench className="w-4 h-4" />}
             label={<><span className="hidden sm:inline">Data Quality</span><span className="sm:hidden">Quality</span></>}
           />
+          <TabButton
+            active={tab === 'ads'}
+            onClick={() => setTab('ads')}
+            icon={<Megaphone className="w-4 h-4" />}
+            label="Ads"
+          />
         </div>
 
         {tab === 'shops' && (
@@ -229,6 +236,7 @@ export default function AdminDashboard() {
           />
         )}
         {tab === 'quality' && <DataQualityTab onEditShop={(shop) => setShopForm(shop)} />}
+        {tab === 'ads' && <AdvertisementsTab />}
       </div>
 
       {shopForm !== null && (

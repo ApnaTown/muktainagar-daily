@@ -8,6 +8,7 @@ import { ArrowLeft, Search, X, AlertCircle, SlidersHorizontal, ShieldCheck } fro
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { ShopCard } from '@/components/ShopCard';
 import { isShopOpen } from '@/lib/shopUtils';
+import { BannerSlot } from '@/components/banners/BannerSlot';
 import { haptic } from '@/lib/uxUtils';
 import { useInterval } from '@/hooks/useInterval';
 // useSmartBack intentionally not used on /shops — back always goes to Home.
@@ -526,6 +527,13 @@ export default function Shops() {
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-4 pb-28">
+        {/* Inline ad slots — category-specific when a single category is filtered */}
+        {selectedCategories.length === 1 ? (
+          <BannerSlot placement="category_inline" className="mb-3" />
+        ) : (
+          <BannerSlot placement="shops_inline" className="mb-3" />
+        )}
+
         {/* Active filter summary */}
         {activeFilterCount > 0 && filteredShops.length > 0 && (
           <div className="mb-3 px-3 py-2 rounded-lg text-xs font-medium text-muted-foreground" style={{ background: 'hsl(var(--primary) / 0.05)' }}>

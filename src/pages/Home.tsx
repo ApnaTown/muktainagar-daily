@@ -11,6 +11,8 @@ import { isShopOpen } from '@/lib/shopUtils';
 import { RequestListingModal } from '@/components/RequestListingModal';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
 import { ShopImage } from '@/components/shared/ShopImage';
+import { BannerPopup } from '@/components/banners/BannerPopup';
+import { BannerSlot } from '@/components/banners/BannerSlot';
 import logoIcon from '@/assets/logo-icon.png';
 import {
   Drawer,
@@ -460,6 +462,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      <BannerPopup />
       <PageSeo
         title="Muktainagar Daily — Local Business Directory"
         description="Find local shops and services in Muktainagar. Browse grocery, medical, restaurants and more — call, WhatsApp or get directions in one tap."
@@ -717,6 +720,9 @@ export default function Home() {
 
 
       <main className="max-w-lg mx-auto px-3 sm:px-4 py-5 pb-16">
+        {/* Homepage inline banner */}
+        <BannerSlot placement="homepage_inline" className="mb-5" />
+
         {/* Recently Added */}
         {recentShops.length >= 3 && (
           <section className="mb-6">
