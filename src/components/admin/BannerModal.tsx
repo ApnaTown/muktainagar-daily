@@ -133,8 +133,9 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
             <label className="text-xs font-semibold text-muted-foreground mb-1 block">Banner image <span className="text-destructive">*</span></label>
             <ImageCropPicker
               onCropComplete={handleCropComplete}
-              onClear={() => setImageUrl('')}
-              previewUrl={imageUrl || undefined}
+              onClear={handleClear}
+              previewUrl={previewUrl || undefined}
+              uploading={saving && !!pendingBlob}
               maxMB={5}
             />
             <p className="text-[11px] text-muted-foreground mt-1">
