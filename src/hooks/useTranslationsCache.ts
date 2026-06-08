@@ -31,6 +31,10 @@ export interface CategoryTranslation {
 const SHOP_KEY = (l: Locale) => ['translations', 'shops', l] as const;
 const CAT_KEY  = (l: Locale) => ['translations', 'categories', l] as const;
 
+// Persisted snapshot keys (full map, JSON-stringified array of entries).
+const SHOP_SS_KEY = (l: Locale) => `md.tx.${l}.shops.map.v1`;
+const CAT_SS_KEY  = (l: Locale) => `md.tx.${l}.cats.map.v1`;
+
 const ss = {
   get<T>(k: string): T | null {
     try { const v = sessionStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
@@ -40,6 +44,17 @@ const ss = {
   },
 };
 
+function readShopSnapshot(l: Locale): Map<string, ShopTranslation> | undefined {
+  if (l === 'en') return undefined;
+  const arr = ss.get<[string, ShopTranslation][]>(SHOP_SS_KEY(l));
+  return arr ? new Map(arr) : undefined;
+}
+function readCatSnapshot(l: Locale): Map<string, CategoryTranslation> | undefined {
+  if (l === 'en') return undefined;
+  const arr = ss.get<[string, CategoryTranslation][]>(CAT_SS_KEY(l));
+  return arr ? new Map(arr) : undefined;
+}
+
 /** Fetch every shop_translations row for a locale and key by shop_id. */
 export function useShopTranslations() {
   const { locale } = useT();
@@ -48,6 +63,8 @@ export function useShopTranslations() {
     enabled: locale !== 'en',
     staleTime: 60 * 60_000,
     gcTime: 24 * 60 * 60_000,
+    // Hydrate synchronously from last session so no English flash on reload/navigation.
+    initialData: () => readShopSnapshot(locale),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('shop_translations' as any)
@@ -56,6 +73,7 @@ export function useShopTranslations() {
       if (error) throw error;
       const map = new Map<string, ShopTranslation>();
       (data as any as ShopTranslation[]).forEach((r) => map.set(r.shop_id, r));
+      ss.set(SHOP_SS_KEY(locale), Array.from(map.entries()));
       return map;
     },
   });
@@ -68,6 +86,7 @@ export function useCategoryTranslations() {
     enabled: locale !== 'en',
     staleTime: 60 * 60_000,
     gcTime: 24 * 60 * 60_000,
+    initialData: () => readCatSnapshot(locale),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('category_translations' as any)
@@ -76,10 +95,12 @@ export function useCategoryTranslations() {
       if (error) throw error;
       const map = new Map<string, CategoryTranslation>();
       (data as any as CategoryTranslation[]).forEach((r) => map.set(r.category_id, r));
+      ss.set(CAT_SS_KEY(locale), Array.from(map.entries()));
       return map;
     },
   });
 }
+
 
 /** Returns a row with Marathi fields overlaid on top of the English source. */
 export function useLocalizedShop<T extends { id: string; name?: string | null; description?: string | null; address?: string | null; area?: string | null; sub_area?: string | null; keywords?: string | null }>(shop: T | null | undefined): T | null {

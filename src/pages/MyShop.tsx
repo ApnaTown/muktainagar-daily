@@ -190,7 +190,7 @@ function RequestRow({ req }: { req: any }) {
 
 /* ─── Editor ──────────────────────────────────────────────────────── */
 function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
-  const [form, setForm] = useState({
+  const initial = useMemo(() => ({
     name: shop.name || '',
     description: shop.description || '',
     address: shop.address || '',
@@ -201,13 +201,20 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     opening_time: shop.opening_time || '',
     closing_time: shop.closing_time || '',
     is_open: shop.is_open ?? true,
-  });
+  }), [shop]);
+  const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [togglingOpen, setTogglingOpen] = useState(false);
 
   function set<K extends keyof typeof form>(k: K, v: typeof form[K]) {
     setForm((f) => ({ ...f, [k]: v }));
   }
+
+  // Track dirty so the sticky save bar only appears with pending edits.
+  const dirty = useMemo(() => {
+    return (Object.keys(initial) as (keyof typeof initial)[])
+      .some((k) => (form as any)[k] !== (initial as any)[k] && k !== 'is_open');
+  }, [form, initial]);
 
   async function quickToggleOpen() {
     setTogglingOpen(true);
@@ -242,90 +249,126 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
   }
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-4 space-y-4 mb-4">
-      <div className="flex items-center gap-2 flex-wrap">
-        {shop.is_verified && (
-          <div className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5" /> Verified shop
+    <>
+      <div className="bg-card rounded-2xl border border-border p-4 space-y-4 mb-4">
+        <div className="flex items-center gap-2 flex-wrap">
+          {shop.is_verified && (
+            <div className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5" /> Verified shop
+            </div>
+          )}
+          <ClaimedBadge size="md" />
+        </div>
+
+        {/* Quick open toggle — owner override, takes priority over scheduled hours */}
+        <button
+          onClick={quickToggleOpen}
+          disabled={togglingOpen}
+          aria-pressed={form.is_open}
+          className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 font-bold text-sm transition-all ${
+            form.is_open
+              ? 'bg-success/10 border-success/40 text-success'
+              : 'bg-destructive/10 border-destructive/30 text-destructive'
+          } disabled:opacity-50`}
+        >
+          <span className="flex items-center gap-2">
+            {togglingOpen ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
+            {form.is_open ? 'OPEN — accepting customers' : 'CLOSED — not accepting right now'}
+          </span>
+          <span className="text-[11px] font-semibold opacity-80">Tap to toggle</span>
+        </button>
+        <p className="text-[11px] text-muted-foreground -mt-2">
+          Overrides scheduled hours below. Use for breaks, holidays, or unexpected closures.
+        </p>
+
+        <Section title="Basics">
+          <Field label="Shop name *">
+            <input value={form.name} onChange={(e) => set('name', e.target.value)} className={inputCls} />
+          </Field>
+          <Field label="Description">
+            <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} className={inputCls + ' resize-none'} />
+          </Field>
+        </Section>
+
+        <Section title="Contact">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Phone">
+              <input value={form.phone} onChange={(e) => set('phone', e.target.value)} inputMode="tel" className={inputCls} />
+            </Field>
+            <Field label="WhatsApp">
+              <input value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} inputMode="tel" className={inputCls} />
+            </Field>
           </div>
-        )}
-        <ClaimedBadge size="md" />
+        </Section>
+
+        <Section title="Location">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Area">
+              <input value={form.area} onChange={(e) => set('area', e.target.value)} className={inputCls} />
+            </Field>
+            <Field label="Sub-area">
+              <input value={form.sub_area} onChange={(e) => set('sub_area', e.target.value)} className={inputCls} />
+            </Field>
+          </div>
+          <Field label="Address">
+            <input value={form.address} onChange={(e) => set('address', e.target.value)} className={inputCls} />
+          </Field>
+        </Section>
+
+        <Section title="Hours">
+          <div className="grid grid-cols-2 gap-3">
+            <TimePickerField label="Opening time" optional value={form.opening_time} onChange={(v) => set('opening_time', v)} />
+            <TimePickerField label="Closing time" optional value={form.closing_time} onChange={(v) => set('closing_time', v)} />
+          </div>
+        </Section>
+
+        <p className="text-[11px] text-muted-foreground">
+          Categories, verification, and visibility are managed by admin.
+        </p>
+
+        <button
+          onClick={save} disabled={saving || !dirty}
+          className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {dirty ? 'Save Changes' : 'All changes saved'}
+        </button>
       </div>
 
-      {/* Quick open toggle — owner override, takes priority over scheduled hours */}
-      <button
-        onClick={quickToggleOpen}
-        disabled={togglingOpen}
-        aria-pressed={form.is_open}
-        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 font-bold text-sm transition-all ${
-          form.is_open
-            ? 'bg-success/10 border-success/40 text-success'
-            : 'bg-destructive/10 border-destructive/30 text-destructive'
-        } disabled:opacity-50`}
-      >
-        <span className="flex items-center gap-2">
-          {togglingOpen ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
-          {form.is_open ? 'OPEN — accepting customers' : 'CLOSED — not accepting right now'}
-        </span>
-        <span className="text-[11px] font-semibold opacity-80">Tap to toggle</span>
-      </button>
+      {/* Sticky save bar — only appears when there are unsaved edits */}
+      {dirty && (
+        <div className="fixed bottom-0 inset-x-0 z-20 border-t border-border bg-card/95 backdrop-blur shadow-[0_-4px_12px_-4px_hsl(0_0%_0%/0.1)]">
+          <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-2">
+            <button
+              onClick={() => setForm(initial)}
+              disabled={saving}
+              className="px-4 py-2.5 rounded-xl border border-border text-sm font-semibold hover:bg-muted disabled:opacity-50"
+            >
+              Reset
+            </button>
+            <button
+              onClick={save} disabled={saving}
+              className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Save Changes
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
-      <p className="text-[11px] text-muted-foreground -mt-2">
-        This toggle overrides your scheduled hours below. Use it for breaks, holidays or unexpected closures.
-      </p>
-
-      <Field label="Shop name *">
-        <input value={form.name} onChange={(e) => set('name', e.target.value)} className={inputCls} />
-      </Field>
-      <Field label="Description">
-        <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} className={inputCls + ' resize-none'} />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Phone">
-          <input value={form.phone} onChange={(e) => set('phone', e.target.value)} inputMode="tel" className={inputCls} />
-        </Field>
-        <Field label="WhatsApp">
-          <input value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} inputMode="tel" className={inputCls} />
-        </Field>
-      </div>
-      <Field label="Area">
-        <input value={form.area} onChange={(e) => set('area', e.target.value)} className={inputCls} />
-      </Field>
-      <Field label="Sub-area">
-        <input value={form.sub_area} onChange={(e) => set('sub_area', e.target.value)} className={inputCls} />
-      </Field>
-      <Field label="Address">
-        <input value={form.address} onChange={(e) => set('address', e.target.value)} className={inputCls} />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <TimePickerField
-          label="Opening time"
-          optional
-          value={form.opening_time}
-          onChange={(v) => set('opening_time', v)}
-        />
-        <TimePickerField
-          label="Closing time"
-          optional
-          value={form.closing_time}
-          onChange={(v) => set('closing_time', v)}
-        />
-      </div>
-
-      <p className="text-[11px] text-muted-foreground">
-        Categories, verification, and visibility are managed by admin.
-      </p>
-
-      <button
-        onClick={save} disabled={saving}
-        className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-      >
-        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-        Save Changes
-      </button>
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3 pt-2 border-t border-border first-of-type:border-0 first-of-type:pt-0">
+      <p className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground">{title}</p>
+      {children}
     </div>
   );
 }
+
 
 /* ─── Engagement card (30-day) ───────────────────────────────────── */
 function EngagementCard({ shopId }: { shopId: string }) {

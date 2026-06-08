@@ -14,6 +14,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
 import en from './en.json';
+import mr from './mr.json';
 import { supabase } from '@/integrations/supabase/client';
 
 export type Locale = 'en' | 'mr';
@@ -21,22 +22,14 @@ export type Locale = 'en' | 'mr';
 const STORAGE_KEY = 'md.locale';
 
 type Dict = Record<string, string>;
+// Both dictionaries are bundled eagerly so the first paint in Marathi is
+// already in Marathi — no English flash on slow networks. Combined size is
+// ~18KB raw / much less gzipped, well within budget.
 const dictionaries: Record<Locale, Dict> = {
   en: en as Dict,
-  mr: {} as Dict, // filled on first switch
+  mr: mr as Dict,
 };
-let mrLoadPromise: Promise<Dict> | null = null;
 
-async function loadMr(): Promise<Dict> {
-  if (Object.keys(dictionaries.mr).length) return dictionaries.mr;
-  if (!mrLoadPromise) {
-    mrLoadPromise = import('./mr.json').then((m) => {
-      dictionaries.mr = m.default as Dict;
-      return dictionaries.mr;
-    });
-  }
-  return mrLoadPromise;
-}
 
 function readInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'en';
@@ -73,19 +66,9 @@ const I18nContext = createContext<I18nContextValue>({
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(readInitialLocale);
-  const [ready, setReady] = useState<boolean>(locale === 'en');
-  // Bump on dictionary load so consumers re-render.
-  const [, force] = useState(0);
+  // Both dictionaries are bundled, so we're always ready immediately.
+  const ready = true;
 
-  // Ensure Marathi dict is loaded when needed.
-  useEffect(() => {
-    if (locale === 'mr' && Object.keys(dictionaries.mr).length === 0) {
-      setReady(false);
-      loadMr().then(() => { setReady(true); force((x) => x + 1); });
-    } else {
-      setReady(true);
-    }
-  }, [locale]);
 
   // Reflect to <html lang>, body class, and persist.
   useEffect(() => {
