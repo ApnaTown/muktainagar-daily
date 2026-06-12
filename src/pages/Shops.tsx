@@ -20,8 +20,39 @@ import {
   DrawerDescription,
 } from '@/components/ui/drawer';
 import { useT } from '@/i18n';
-import { useLocalizeCategoryName, useShopTranslations, useCategoryTranslations } from '@/hooks/useTranslationsCache';
+import { useLocalizeCategoryName, useShopTranslations, useCategoryTranslations, useLocalizedShop } from '@/hooks/useTranslationsCache';
 import { buildShopFuse, fuzzySearchShops } from '@/lib/fuzzySearch';
+import { HighlightedText } from '@/components/shared/HighlightedText';
+
+function SuggestionRow({ shop: rawShop, query, onPick, localizeCat }: { shop: any; query: string; onPick: (path: string) => void; localizeCat: (id: string | null | undefined, fallback: string) => string }) {
+  const shop = useLocalizedShop(rawShop) || rawShop;
+  const sc = rawShop.shop_categories?.[0];
+  const catLabel = sc?.categories?.name ? localizeCat(sc.category_id, sc.categories.name) : null;
+  const shopPath = shop.slug ? `/shop/${shop.slug}` : `/shop/${shop.id}`;
+  const areaLine = [shop.area, shop.sub_area].filter(Boolean).join(', ');
+  return (
+    <div
+      onMouseDown={() => onPick(shopPath)}
+      className="flex items-center gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-accent/50 transition-colors border-b border-border/50 last:border-b-0"
+    >
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-foreground truncate">
+          <HighlightedText text={shop.name} query={query} />
+        </p>
+        {areaLine && (
+          <p className="text-xs text-muted-foreground truncate">
+            <HighlightedText text={areaLine} query={query} />
+          </p>
+        )}
+      </div>
+      {catLabel && (
+        <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+          <HighlightedText text={catLabel} query={query} />
+        </span>
+      )}
+    </div>
+  );
+}
 
 type AvailabilityFilter = 'all' | 'open' | 'closed';
 const PAGE_SIZE = 10;
@@ -398,29 +429,15 @@ export default function Shops() {
             {/* Autocomplete dropdown */}
             {searchFocused && searchSuggestions.length > 0 && (
               <div className="absolute left-0 right-0 top-full mt-1 bg-card border border-border rounded-xl shadow-2xl z-[999] overflow-hidden max-h-[320px] overflow-y-auto">
-                {searchSuggestions.map((shop: any) => {
-                  const catName = shop.shop_categories?.[0]?.categories?.name;
-                  const shopPath = shop.slug ? `/shop/${shop.slug}` : `/shop/${shop.id}`;
-                  return (
-                    <div
-                      key={shop.id}
-                      onMouseDown={() => navigate(shopPath)}
-                      className="flex items-center gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-accent/50 transition-colors border-b border-border/50 last:border-b-0"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{shop.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {[shop.area, shop.sub_area].filter(Boolean).join(', ')}
-                        </p>
-                      </div>
-                      {catName && (
-                        <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                          {catName}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
+                {searchSuggestions.map((shop: any) => (
+                  <SuggestionRow
+                    key={shop.id}
+                    shop={shop}
+                    query={localSearch}
+                    localizeCat={localizeCat}
+                    onPick={(p) => navigate(p)}
+                  />
+                ))}
               </div>
             )}
           </div>
