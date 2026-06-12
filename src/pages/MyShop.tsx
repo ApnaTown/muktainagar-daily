@@ -1,17 +1,23 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { PageSeo } from '@/components/seo/PageSeo';
 
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power, Inbox, PlusCircle, Clock, CheckCircle2, XCircle, CloudOff, RefreshCw, CheckCircle, CloudUpload } from 'lucide-react';
+import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power, Inbox, PlusCircle, Clock, CheckCircle2, XCircle, CloudOff, RefreshCw, CheckCircle, CloudUpload, Eye, ImageIcon, Trash2, Link2, ExternalLink, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
+import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
+import { ShopImage } from '@/components/shared/ShopImage';
+import { ShopPreviewSheet } from '@/components/myshop/ShopPreviewSheet';
+import { compressImage } from '@/lib/imageUtils';
+import { uploadShopImage } from '@/lib/storageNaming';
+import { extractStoragePath } from '@/components/admin/adminHelpers';
 
 const inputCls =
-  'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm';
+  'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm transition-shadow';
 
 export default function MyShop() {
   const { user, isShopkeeper, isAdmin, loading } = useAuth();
@@ -105,11 +111,11 @@ export default function MyShop() {
   }
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="min-h-screen bg-gradient-to-b from-muted/40 via-background to-background pb-24">
       <PageSeo title="My Shop — Muktainagar Daily" path="/my-shop" noindex />
 
-      <header className="bg-primary text-primary-foreground px-4 py-3 flex items-center gap-2 shadow-md">
-        <button onClick={() => navigate('/')} className="p-1 hover:bg-primary-foreground/10 rounded-lg">
+      <header className="bg-gradient-to-r from-primary via-primary to-primary/90 text-primary-foreground px-4 py-3 flex items-center gap-2 shadow-md sticky top-0 z-10">
+        <button onClick={() => navigate('/')} className="p-1 hover:bg-primary-foreground/10 rounded-lg transition-colors" aria-label="Back">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <Store className="w-5 h-5 shrink-0" />
@@ -234,8 +240,13 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     opening_time: shop.opening_time || '',
     closing_time: shop.closing_time || '',
     is_open: shop.is_open ?? true,
+    image_url: shop.image_url || '',
   }), [shop]);
   const [form, setForm] = useState(initial);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [localPreview, setLocalPreview] = useState<string>(''); // data URL flash after crop, until upload returns
+  const oldImageUrlRef = useRef<string>(shop.image_url || '');
 
   type SyncStatus = 'idle' | 'pending' | 'error' | 'saved';
   const [toggleStatus, setToggleStatus] = useState<SyncStatus>('idle');
@@ -324,6 +335,7 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
       opening_time: form.opening_time || null,
       closing_time: form.closing_time || null,
       is_open: form.is_open,
+      image_url: form.image_url || null,
     };
     saveInFlight.current = true;
     const prevSnapshot = qc.getQueryData(['my-shops', user?.id]);
@@ -345,8 +357,54 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     lastFailedSavePatch.current = null;
     setSaveStatus('saved');
     toast.success('Shop updated.');
+    // Sync image baseline so future image swaps know what to delete.
+    oldImageUrlRef.current = patch.image_url || '';
     onSaved();
     setTimeout(() => setSaveStatus((s) => (s === 'saved' ? 'idle' : s)), 1500);
+  }
+
+  /* ── Image: crop → upload → delete old ─────────────────────── */
+  async function handleImageCrop(blob: Blob, previewDataUrl: string) {
+    setLocalPreview(previewDataUrl);
+    setUploadingImg(true);
+    try {
+      const compressed = await compressImage(blob as unknown as File);
+      const { publicUrl } = await uploadShopImage(compressed, form.name || shop.name || 'shop');
+      const prevUrl = oldImageUrlRef.current;
+      if (prevUrl && prevUrl !== publicUrl) {
+        const oldPath = extractStoragePath(prevUrl);
+        if (oldPath) await supabase.storage.from('shop-images').remove([oldPath]).catch(() => {});
+      }
+      oldImageUrlRef.current = publicUrl;
+      set('image_url', publicUrl);
+      setLocalPreview('');
+      toast.success('Photo updated — tap Save to publish.');
+    } catch (e: any) {
+      toast.error(e?.message || 'Image upload failed');
+      setLocalPreview('');
+    } finally {
+      setUploadingImg(false);
+    }
+  }
+
+  async function handleImageRemove() {
+    if (!form.image_url) return;
+    if (!window.confirm('Remove shop photo? The image file will be deleted.')) return;
+    const prevUrl = oldImageUrlRef.current || form.image_url;
+    const oldPath = extractStoragePath(prevUrl);
+    if (oldPath) await supabase.storage.from('shop-images').remove([oldPath]).catch(() => {});
+    oldImageUrlRef.current = '';
+    set('image_url', '');
+    toast.success('Photo removed — tap Save to publish.');
+  }
+
+  function copyShopLink() {
+    const slug = shop.slug || shop.id;
+    const url = `${window.location.origin}/shop/${slug}`;
+    navigator.clipboard.writeText(url).then(
+      () => toast.success('Link copied'),
+      () => toast.error('Copy failed')
+    );
   }
 
   const togglingOpen = toggleStatus === 'pending';
@@ -356,22 +414,84 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
 
   return (
     <>
-      <div className="bg-card rounded-2xl border border-border p-4 space-y-4 mb-4">
-        <div className="flex items-center gap-2 flex-wrap">
-          {shop.is_verified && (
-            <div className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5" /> Verified shop
+      {/* ─── Hero summary card ───────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-card mb-4 shadow-sm">
+        <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
+        <div className="relative p-4 flex items-start gap-3">
+          <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-muted shrink-0 ring-2 ring-card shadow">
+            {(localPreview || form.image_url) ? (
+              localPreview ? (
+                <img src={localPreview} alt={form.name} className="w-full h-full object-cover" />
+              ) : (
+                <ShopImage src={form.image_url} alt={form.name} targetWidth={160} />
+              )
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                <Store className="w-7 h-7" />
+              </div>
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="font-bold text-foreground text-base sm:text-lg truncate leading-tight">
+              {form.name || 'Your shop'}
+            </h2>
+            {(form.area || form.sub_area) && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5 truncate">
+                <MapPin className="w-3 h-3 shrink-0" />
+                {[form.area, form.sub_area].filter(Boolean).join(' · ')}
+              </p>
+            )}
+            <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                form.is_open
+                  ? 'bg-success/15 text-success'
+                  : 'bg-destructive/15 text-destructive'
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${form.is_open ? 'bg-success animate-pulse' : 'bg-destructive'}`} />
+                {form.is_open ? 'OPEN' : 'CLOSED'}
+              </span>
+              {shop.is_verified && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-primary/10 text-primary">
+                  <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                </span>
+              )}
+              {shop.is_claimed && <ClaimedBadge size="sm" />}
             </div>
-          )}
-          <ClaimedBadge size="md" />
+          </div>
         </div>
+        <div className="relative px-4 pb-4 flex gap-2">
+          <button
+            onClick={() => setPreviewOpen(true)}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-all"
+          >
+            <Eye className="w-3.5 h-3.5" /> Preview
+          </button>
+          <button
+            onClick={copyShopLink}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-background hover:bg-muted active:scale-[0.98] transition-all"
+            title="Copy public shop link"
+          >
+            <Link2 className="w-3.5 h-3.5" /> Copy link
+          </button>
+          <Link
+            to={`/shop/${shop.slug || shop.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-background hover:bg-muted active:scale-[0.98] transition-all"
+            title="Open public page"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
 
+      <div className="bg-card rounded-2xl border border-border p-4 space-y-4 mb-4 shadow-sm">
         {/* Quick open toggle — owner override, takes priority over scheduled hours */}
         <button
           onClick={quickToggleOpen}
           disabled={togglingOpen}
           aria-pressed={form.is_open}
-          className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 font-bold text-sm transition-all ${
+          className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 font-bold text-sm transition-all active:scale-[0.99] ${
             form.is_open
               ? 'bg-success/10 border-success/40 text-success'
               : 'bg-destructive/10 border-destructive/30 text-destructive'
@@ -395,6 +515,31 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
           Overrides scheduled hours below. Use for breaks, holidays, or unexpected closures.
         </p>
 
+        <Section title="Shop photo">
+          <div className="space-y-2">
+            <ImageCropPicker
+              onCropComplete={handleImageCrop}
+              onClear={() => { /* keep existing image_url; user uses Remove button explicitly */ }}
+              previewUrl={form.image_url || undefined}
+              uploading={uploadingImg}
+              maxMB={5}
+            />
+            {form.image_url && (
+              <button
+                type="button"
+                onClick={handleImageRemove}
+                disabled={uploadingImg}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-destructive hover:underline disabled:opacity-50"
+              >
+                <Trash2 className="w-3 h-3" /> Remove photo
+              </button>
+            )}
+            <p className="text-[11px] text-muted-foreground flex items-start gap-1">
+              <ImageIcon className="w-3 h-3 mt-0.5 shrink-0" />
+              Replacing or removing deletes the old file from storage automatically.
+            </p>
+          </div>
+        </Section>
 
         <Section title="Basics">
           <Field label="Shop name *">
@@ -481,6 +626,26 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
           </div>
         </div>
       )}
+
+      <ShopPreviewSheet
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        shop={shop}
+        form={{
+          name: form.name,
+          description: form.description,
+          address: form.address,
+          area: form.area,
+          sub_area: form.sub_area,
+          phone: form.phone,
+          whatsapp: form.whatsapp,
+          opening_time: form.opening_time,
+          closing_time: form.closing_time,
+          is_open: form.is_open,
+        }}
+        imageUrl={form.image_url || null}
+        previewBlobUrl={localPreview || null}
+      />
     </>
   );
 }
