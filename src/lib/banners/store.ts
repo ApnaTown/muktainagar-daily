@@ -112,8 +112,9 @@ export type BannerInput = Omit<Banner,
 > & { sort_order?: number };
 
 export async function createBanner(input: BannerInput): Promise<Banner> {
+  const db = supabase as any;
   // Append to the end of the placement group
-  const { data: maxRow } = await supabase
+  const { data: maxRow } = await db
     .from('banners')
     .select('sort_order')
     .eq('placement', input.placement)
@@ -121,7 +122,7 @@ export async function createBanner(input: BannerInput): Promise<Banner> {
     .limit(1)
     .maybeSingle();
   const sort_order = (maxRow?.sort_order ?? 0) + 1;
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('banners')
     .insert({
       title: input.title,
@@ -146,7 +147,8 @@ export async function updateBanner(
   patch: Partial<BannerInput>,
   prevImageUrl?: string,
 ): Promise<Banner> {
-  const { data, error } = await supabase
+  const db = supabase as any;
+  const { data, error } = await db
     .from('banners')
     .update({
       ...patch,
@@ -182,7 +184,7 @@ export async function toggleActive(id: string, current: boolean): Promise<void> 
 }
 
 export async function reorderBanners(ids: string[]): Promise<void> {
-  const { error } = await supabase.rpc('reorder_banners', { _ids: ids });
+  const { error } = await (supabase as any).rpc('reorder_banners', { _ids: ids });
   if (error) throw error;
 }
 
