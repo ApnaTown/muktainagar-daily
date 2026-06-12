@@ -85,10 +85,10 @@ export async function fetchAllBanners(): Promise<Banner[]> {
     .from('banners')
     .select('*')
     .order('placement', { ascending: true })
-    .order('sort_order', { ascending: true })
+    .order('sort_order' as any, { ascending: true })
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return ((data ?? []) as BannerRow[]).map(rowToBanner);
+  return ((data ?? []) as unknown as BannerRow[]).map(rowToBanner);
 }
 
 export async function fetchLiveBanners(): Promise<Banner[]> {
@@ -99,10 +99,10 @@ export async function fetchLiveBanners(): Promise<Banner[]> {
     .eq('is_active', true)
     .or(`start_date.is.null,start_date.lte.${today}`)
     .or(`end_date.is.null,end_date.gte.${today}`)
-    .order('sort_order', { ascending: true })
+    .order('sort_order' as any, { ascending: true })
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return ((data ?? []) as BannerRow[]).map(rowToBanner);
+  return ((data ?? []) as unknown as BannerRow[]).map(rowToBanner);
 }
 
 /* ---------------- Mutations ---------------- */
