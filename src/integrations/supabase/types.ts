@@ -43,6 +43,7 @@ export type Database = {
           is_active: boolean
           placement: string
           popup_delay_seconds: number
+          sort_order: number
           start_date: string | null
           target_url: string
           title: string
@@ -59,6 +60,7 @@ export type Database = {
           is_active?: boolean
           placement: string
           popup_delay_seconds?: number
+          sort_order?: number
           start_date?: string | null
           target_url: string
           title: string
@@ -75,6 +77,7 @@ export type Database = {
           is_active?: boolean
           placement?: string
           popup_delay_seconds?: number
+          sort_order?: number
           start_date?: string | null
           target_url?: string
           title?: string
@@ -882,6 +885,7 @@ export type Database = {
         Args: { _claim_id: string; _notes?: string }
         Returns: undefined
       }
+      reorder_banners: { Args: { _ids: string[] }; Returns: undefined }
       revoke_shop_owner: {
         Args: { _shop_id: string; _user_id: string }
         Returns: undefined
