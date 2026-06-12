@@ -1,11 +1,11 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { PageSeo } from '@/components/seo/PageSeo';
 
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power, Inbox, PlusCircle, Clock, CheckCircle2, XCircle } from 'lucide-react';
+import { Store, ArrowLeft, Loader2, Phone, MessageCircle, Save, ChevronDown, ShieldCheck, Power, Inbox, PlusCircle, Clock, CheckCircle2, XCircle, CloudOff, RefreshCw, CheckCircle, CloudUpload } from 'lucide-react';
 import { toast } from 'sonner';
 import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
@@ -236,8 +236,18 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     is_open: shop.is_open ?? true,
   }), [shop]);
   const [form, setForm] = useState(initial);
-  const [saving, setSaving] = useState(false);
-  const [togglingOpen, setTogglingOpen] = useState(false);
+
+  type SyncStatus = 'idle' | 'pending' | 'error' | 'saved';
+  const [toggleStatus, setToggleStatus] = useState<SyncStatus>('idle');
+  const [saveStatus, setSaveStatus]     = useState<SyncStatus>('idle');
+  const [toggleErr, setToggleErr]       = useState<string | null>(null);
+  const [saveErr, setSaveErr]           = useState<string | null>(null);
+
+  // Serial in-flight guard for toggle — repeated clicks while a mutation is in flight
+  // are ignored so we never send out-of-order updates.
+  const toggleInFlight = useRef(false);
+  const saveInFlight   = useRef(false);
+  const lastFailedSavePatch = useRef<any | null>(null);
 
   function set<K extends keyof typeof form>(k: K, v: typeof form[K]) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -267,28 +277,43 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
   }
 
   async function quickToggleOpen() {
+    // Throttle: drop clicks while a previous toggle is still resolving.
+    if (toggleInFlight.current) {
+      toast.info('Please wait — previous update still syncing.');
+      return;
+    }
+    toggleInFlight.current = true;
+
     const prev = form.is_open;
     const next = !prev;
     // Optimistic: flip immediately in local state + cache.
-    setTogglingOpen(true);
+    setToggleStatus('pending');
+    setToggleErr(null);
     set('is_open', next);
     patchCache({ is_open: next });
 
     const { error } = await supabase.from('shops').update({ is_open: next }).eq('id', shop.id);
-    setTogglingOpen(false);
+    toggleInFlight.current = false;
     if (error) {
       // Rollback
       set('is_open', prev);
       patchCache({ is_open: prev });
-      toast.error(error.message);
+      setToggleStatus('error');
+      setToggleErr(error.message);
       return;
     }
+    setToggleStatus('saved');
     toast.success(next ? 'Marked as Open' : 'Marked as Closed');
+    setTimeout(() => setToggleStatus((s) => (s === 'saved' ? 'idle' : s)), 1500);
   }
 
-  async function save() {
-    if (!form.name.trim()) { toast.error('Name is required'); return; }
-    const patch = {
+  async function save(retryPatch?: any) {
+    if (saveInFlight.current) {
+      toast.info('Please wait — previous save still syncing.');
+      return;
+    }
+    if (!retryPatch && !form.name.trim()) { toast.error('Name is required'); return; }
+    const patch = retryPatch ?? {
       name: form.name.trim(),
       description: form.description.trim() || null,
       address: form.address.trim() || null,
@@ -300,22 +325,33 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
       closing_time: form.closing_time || null,
       is_open: form.is_open,
     };
+    saveInFlight.current = true;
     const prevSnapshot = qc.getQueryData(['my-shops', user?.id]);
-    setSaving(true);
+    setSaveStatus('pending');
+    setSaveErr(null);
     // Optimistic: write to cache before network round-trip.
     patchCache(patch);
 
     const { error } = await supabase.from('shops').update(patch).eq('id', shop.id);
-    setSaving(false);
+    saveInFlight.current = false;
     if (error) {
       // Rollback to pre-save snapshot
       qc.setQueryData(['my-shops', user?.id], prevSnapshot);
-      toast.error(error.message);
+      lastFailedSavePatch.current = patch;
+      setSaveStatus('error');
+      setSaveErr(error.message);
       return;
     }
+    lastFailedSavePatch.current = null;
+    setSaveStatus('saved');
     toast.success('Shop updated.');
     onSaved();
+    setTimeout(() => setSaveStatus((s) => (s === 'saved' ? 'idle' : s)), 1500);
   }
+
+  const togglingOpen = toggleStatus === 'pending';
+  const saving       = saveStatus === 'pending';
+
 
 
   return (
@@ -347,9 +383,18 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
           </span>
           <span className="text-[11px] font-semibold opacity-80">Tap to toggle</span>
         </button>
+        <SyncBadge
+          status={toggleStatus}
+          error={toggleErr}
+          onRetry={quickToggleOpen}
+          pendingLabel="Syncing open/closed…"
+          savedLabel="Status synced"
+          errorLabel="Couldn't sync open/closed"
+        />
         <p className="text-[11px] text-muted-foreground -mt-2">
           Overrides scheduled hours below. Use for breaks, holidays, or unexpected closures.
         </p>
+
 
         <Section title="Basics">
           <Field label="Shop name *">
@@ -396,13 +441,23 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
           Categories, verification, and visibility are managed by admin.
         </p>
 
+        <SyncBadge
+          status={saveStatus}
+          error={saveErr}
+          onRetry={() => save(lastFailedSavePatch.current ?? undefined)}
+          pendingLabel="Saving changes…"
+          savedLabel="All changes saved"
+          errorLabel="Couldn't save changes"
+        />
+
         <button
-          onClick={save} disabled={saving || !dirty}
+          onClick={() => save()} disabled={saving || !dirty}
           className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {dirty ? 'Save Changes' : 'All changes saved'}
         </button>
+
       </div>
 
       {/* Sticky save bar — only appears when there are unsaved edits */}
@@ -417,7 +472,7 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
               Reset
             </button>
             <button
-              onClick={save} disabled={saving}
+              onClick={() => save()} disabled={saving}
               className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -438,6 +493,55 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     </div>
   );
 }
+
+/* ─── Sync status badge (pending / saved / error+retry) ─────────── */
+function SyncBadge({
+  status, error, onRetry, pendingLabel, savedLabel, errorLabel,
+}: {
+  status: 'idle' | 'pending' | 'error' | 'saved';
+  error: string | null;
+  onRetry: () => void;
+  pendingLabel: string;
+  savedLabel: string;
+  errorLabel: string;
+}) {
+  if (status === 'idle') return null;
+
+  if (status === 'pending') {
+    return (
+      <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground -mt-1" role="status" aria-live="polite">
+        <CloudUpload className="w-3.5 h-3.5 animate-pulse" />
+        <span>{pendingLabel}</span>
+      </div>
+    );
+  }
+  if (status === 'saved') {
+    return (
+      <div className="flex items-center gap-2 text-[11px] font-semibold text-success -mt-1" role="status" aria-live="polite">
+        <CheckCircle className="w-3.5 h-3.5" />
+        <span>{savedLabel}</span>
+      </div>
+    );
+  }
+  // error
+  return (
+    <div className="flex items-start gap-2 -mt-1 p-2 rounded-lg bg-destructive/10 border border-destructive/30" role="alert">
+      <CloudOff className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+      <div className="flex-1 min-w-0">
+        <p className="text-[11px] font-bold text-destructive">{errorLabel}</p>
+        {error && <p className="text-[10px] text-destructive/80 line-clamp-2 mt-0.5">{error}</p>}
+      </div>
+      <button
+        onClick={onRetry}
+        className="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-md bg-destructive text-destructive-foreground hover:opacity-90"
+      >
+        <RefreshCw className="w-3 h-3" /> Retry
+      </button>
+    </div>
+  );
+}
+
+
 
 
 /* ─── Engagement card (30-day) ───────────────────────────────────── */
