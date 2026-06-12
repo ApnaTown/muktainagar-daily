@@ -8,7 +8,6 @@ interface Props { banner: Banner; }
 export function InlineBanner({ banner }: Props) {
   const ref = useRef<HTMLAnchorElement>(null);
 
-  // View once per session when first visible
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {

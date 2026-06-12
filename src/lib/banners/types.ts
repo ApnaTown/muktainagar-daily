@@ -1,6 +1,5 @@
 /**
- * Banner ad system — phase 1 (client-side only).
- * Phase 2 will move this contract to a Supabase `banners` table.
+ * Banner ad system — Supabase-backed.
  */
 export type BannerPlacement =
   | 'popup'
@@ -11,16 +10,17 @@ export type BannerPlacement =
 export interface Banner {
   id: string;
   title: string;
-  image_url: string;        // http(s) URL or data: URL (phase-1 preview)
-  target_url: string;       // validated http/https/wa.me/maps.google
+  image_url: string;
+  target_url: string;
   placement: BannerPlacement;
   is_active: boolean;
-  popup_delay_seconds: number;   // 0-30
-  close_enable_seconds: number;  // 0-30
-  start_date?: string;       // ISO date (YYYY-MM-DD)
-  end_date?: string;
-  view_count: number;        // local-only demo counter
-  click_count: number;       // local-only demo counter
+  popup_delay_seconds: number;
+  close_enable_seconds: number;
+  start_date?: string | null;
+  end_date?: string | null;
+  view_count: number;
+  click_count: number;
+  sort_order: number;
   created_at: string;
   updated_at: string;
 }
@@ -33,24 +33,15 @@ export const PLACEMENT_LABELS: Record<BannerPlacement, string> = {
 };
 
 const ALLOWED_PROTOCOLS = ['http:', 'https:'];
-const ALLOWED_HOST_HINTS = ['wa.me', 'maps.google', 'google.com/maps'];
 
-/**
- * Lightweight URL validator.
- * Allowed:  http(s)://, wa.me/..., maps.google.com/...
- * Rejected: javascript:, data:, file:, vbscript:, blob:
- */
+/** Allowed: http(s)://; Rejected: javascript:, data:, file:, vbscript:, blob: */
 export function isValidTargetUrl(raw: string): boolean {
   if (!raw) return false;
   const trimmed = raw.trim();
-  // Quick reject of unsafe schemes
   if (/^\s*(javascript|data|file|vbscript|blob):/i.test(trimmed)) return false;
   try {
     const u = new URL(trimmed);
-    if (!ALLOWED_PROTOCOLS.includes(u.protocol)) return false;
-    // Anything reachable over http/https is fine (covers wa.me / maps.google too)
-    void ALLOWED_HOST_HINTS;
-    return true;
+    return ALLOWED_PROTOCOLS.includes(u.protocol);
   } catch {
     return false;
   }

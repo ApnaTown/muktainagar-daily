@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Banner, BannerPlacement, PLACEMENT_LABELS, isValidTargetUrl } from '@/lib/banners/types';
-import { createBanner, updateBanner } from '@/lib/banners/store';
+import { createBanner, updateBanner, uploadBannerImage } from '@/lib/banners/store';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
+import { BannerPreview } from '@/components/banners/BannerPreview';
 import { inputCls } from '@/components/admin/adminHelpers';
+import { useToast } from '@/hooks/use-toast';
 
 interface Props {
   banner: Banner | null;          // null = new, else edit
@@ -16,8 +19,12 @@ const CLOSE_OPTIONS = [0, 3, 5, 10, 15, 20];
 
 export function BannerModal({ banner, onClose, onSaved }: Props) {
   const isEdit = !!banner;
+  const qc = useQueryClient();
+  const { toast } = useToast();
+
   const [title, setTitle] = useState(banner?.title ?? '');
   const [imageUrl, setImageUrl] = useState(banner?.image_url ?? '');
+  const [pendingBlob, setPendingBlob] = useState<Blob | null>(null);
   const [targetUrl, setTargetUrl] = useState(banner?.target_url ?? '');
   const [placement, setPlacement] = useState<BannerPlacement>(banner?.placement ?? 'homepage_inline');
   const [isActive, setIsActive] = useState(banner?.is_active ?? true);
@@ -28,20 +35,18 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Esc to close
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
 
-  const handleCropComplete = (_blob: Blob, dataUrl: string) => {
-    // Phase 1: keep the data URL as-is. Phase 2 will upload to storage and
-    // store the public URL here, then delete the previous object.
-    setImageUrl(dataUrl);
+  const handleCropComplete = (blob: Blob, dataUrl: string) => {
+    setPendingBlob(blob);
+    setImageUrl(dataUrl); // local preview until save
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setError(null);
     if (!title.trim()) { setError('Title is required'); return; }
     if (!imageUrl) { setError('Banner image is required'); return; }
@@ -53,25 +58,37 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
       setError('End date must be on or after start date');
       return;
     }
+
     setSaving(true);
-    const payload = {
-      title: title.trim(),
-      image_url: imageUrl,
-      target_url: targetUrl.trim(),
-      placement,
-      is_active: isActive,
-      popup_delay_seconds: placement === 'popup' ? popupDelay : 0,
-      close_enable_seconds: placement === 'popup' ? closeEnable : 0,
-      start_date: startDate || undefined,
-      end_date: endDate || undefined,
-    };
-    if (isEdit && banner) {
-      updateBanner(banner.id, payload);
-    } else {
-      createBanner(payload);
+    try {
+      let finalUrl = imageUrl;
+      if (pendingBlob) {
+        finalUrl = await uploadBannerImage(pendingBlob);
+      }
+      const payload = {
+        title: title.trim(),
+        image_url: finalUrl,
+        target_url: targetUrl.trim(),
+        placement,
+        is_active: isActive,
+        popup_delay_seconds: placement === 'popup' ? popupDelay : 0,
+        close_enable_seconds: placement === 'popup' ? closeEnable : 0,
+        start_date: startDate || null,
+        end_date: endDate || null,
+      };
+      if (isEdit && banner) {
+        await updateBanner(banner.id, payload, banner.image_url);
+      } else {
+        await createBanner(payload);
+      }
+      await qc.invalidateQueries({ queryKey: ['banners'] });
+      toast({ title: isEdit ? 'Banner updated' : 'Banner created' });
+      onSaved();
+    } catch (e: any) {
+      setError(e?.message ?? 'Failed to save banner');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    onSaved();
   };
 
   return (
@@ -107,7 +124,7 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
             <label className="text-xs font-semibold text-muted-foreground mb-1 block">Banner image <span className="text-destructive">*</span></label>
             <ImageCropPicker
               onCropComplete={handleCropComplete}
-              onClear={() => setImageUrl('')}
+              onClear={() => { setImageUrl(''); setPendingBlob(null); }}
               previewUrl={imageUrl || undefined}
               maxMB={5}
             />
@@ -125,7 +142,7 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
               placeholder="https://example.com or https://wa.me/91…"
               className={inputCls}
             />
-            <p className="text-[11px] text-muted-foreground mt-1">Only http(s), wa.me and maps.google links are allowed.</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Only http(s) links are allowed.</p>
           </div>
 
           <div>
@@ -161,11 +178,11 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground mb-1 block">Start date</label>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
+              <input type="date" value={startDate ?? ''} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className="text-xs font-semibold text-muted-foreground mb-1 block">End date</label>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} />
+              <input type="date" value={endDate ?? ''} onChange={(e) => setEndDate(e.target.value)} className={inputCls} />
             </div>
           </div>
 
@@ -184,6 +201,20 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
             </button>
           </label>
 
+          {/* Live preview */}
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Live preview</label>
+            <BannerPreview
+              title={title}
+              imageUrl={imageUrl}
+              placement={placement}
+              closeEnableSeconds={closeEnable}
+            />
+            <p className="text-[11px] text-muted-foreground mt-1.5">
+              Shows how this banner will render on the {PLACEMENT_LABELS[placement].toLowerCase()} surface.
+            </p>
+          </div>
+
           {error && (
             <div className="text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2">
               {error}
@@ -194,7 +225,8 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
         <div className="sticky bottom-0 bg-card border-t border-border p-3 flex gap-2">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-muted"
+            disabled={saving}
+            className="flex-1 py-2.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
           >
             Cancel
           </button>
