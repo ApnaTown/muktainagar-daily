@@ -9,6 +9,7 @@ import {
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
+  DrawerDescription,
 } from '@/components/ui/drawer';
 
 /* ─── Access tier badge ──────────────────────────────────────────────── */
@@ -144,7 +145,7 @@ export function UserMenuDrawer() {
             }}
           />
 
-          <DrawerHeader className="sr-only"><DrawerTitle>User Menu</DrawerTitle></DrawerHeader>
+          <DrawerHeader className="sr-only"><DrawerTitle>User Menu</DrawerTitle><DrawerDescription>Account, language, and quick navigation</DrawerDescription></DrawerHeader>
 
           {/* User identity section */}
           <div className="px-4 pt-4 pb-3">
