@@ -7,12 +7,12 @@
  */
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Phone, MessageCircle, MapPin, Clock, ShieldCheck, Eye } from 'lucide-react';
+import { Phone, MessageCircle, MapPin, Clock, ShieldCheck, Eye, Navigation, Tag } from 'lucide-react';
 import { ShopCard } from '@/components/ShopCard';
 import { ShopImage } from '@/components/shared/ShopImage';
 import { StatusChip } from '@/components/shared/StatusChip';
 import { ClaimedBadge } from '@/components/shared/ClaimedBadge';
-import { formatTime } from '@/lib/shopUtils';
+import { formatTime, isShopOpen } from '@/lib/shopUtils';
 
 interface FormShape {
   name: string;
@@ -59,6 +59,20 @@ export function ShopPreviewSheet({ open, onOpenChange, shop, form, imageUrl, pre
     ? (() => { let n = form.whatsapp.replace(/\D/g, ''); if (n.length === 10) n = '91' + n; return n; })()
     : null;
 
+  const categories: Array<{ name: string; icon?: string | null }> = Array.isArray(shop?.shop_categories)
+    ? shop.shop_categories
+        .map((sc: any) => sc?.categories)
+        .filter((c: any) => c && c.is_active !== false)
+    : [];
+
+  const openNow = (form.opening_time && form.closing_time)
+    ? isShopOpen({
+        is_open: form.is_open,
+        opening_time: form.opening_time,
+        closing_time: form.closing_time,
+      })
+    : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
@@ -91,7 +105,7 @@ export function ShopPreviewSheet({ open, onOpenChange, shop, form, imageUrl, pre
 
           {/* ─── Detail view — faithful mini-mirror ─────────────── */}
           <TabsContent value="detail" className="m-0">
-            <div className="max-h-[70vh] overflow-y-auto bg-muted/30">
+            <div className="max-h-[75dvh] overflow-y-auto bg-muted/30 pb-6">
               {/* Hero image */}
               {effectiveImage ? (
                 <div className="relative w-full" style={{ aspectRatio: '16/9' }}>
@@ -100,7 +114,9 @@ export function ShopPreviewSheet({ open, onOpenChange, shop, form, imageUrl, pre
                   ) : (
                     <ShopImage src={effectiveImage} alt={previewShop.name} targetWidth={600} />
                   )}
-                  <div className="absolute top-2 right-2">
+                  {/* Gradient + status chip — matches live ShopDetail */}
+                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 via-black/0 to-transparent pointer-events-none" />
+                  <div className="absolute bottom-2 right-2">
                     <StatusChip shop={previewShop} variant="overlay" size="sm" />
                   </div>
                 </div>
@@ -124,48 +140,85 @@ export function ShopPreviewSheet({ open, onOpenChange, shop, form, imageUrl, pre
                   </div>
                 </div>
 
-                {(form.area || form.sub_area) && (
-                  <p className="text-xs text-muted-foreground flex items-start gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>{[form.area, form.sub_area].filter(Boolean).join(' · ')}</span>
-                  </p>
-                )}
-                {form.address && (
-                  <p className="text-xs text-muted-foreground pl-5 -mt-2">{form.address}</p>
+                {/* Categories row */}
+                {categories.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {categories.map((c, i) => (
+                      <span
+                        key={i}
+                        className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border"
+                      >
+                        <Tag className="w-3 h-3" /> {c.icon ? `${c.icon} ` : ''}{c.name}
+                      </span>
+                    ))}
+                  </div>
                 )}
 
+                {/* Address block */}
+                {(form.area || form.sub_area || form.address) && (
+                  <div className="rounded-xl bg-muted/40 p-3 space-y-1">
+                    {(form.area || form.sub_area) && (
+                      <p className="text-xs text-foreground flex items-start gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
+                        <span className="font-medium">{[form.area, form.sub_area].filter(Boolean).join(' · ')}</span>
+                      </p>
+                    )}
+                    {form.address && (
+                      <p className="text-xs text-muted-foreground pl-5 leading-snug">{form.address}</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Hours block */}
                 {(form.opening_time || form.closing_time) && (
-                  <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 shrink-0" />
-                    {formatTime(form.opening_time)} – {formatTime(form.closing_time)}
-                  </p>
+                  <div className="rounded-xl bg-muted/40 p-3 flex items-center gap-2">
+                    <Clock className="w-3.5 h-3.5 shrink-0 text-primary" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-foreground font-medium">
+                        {formatTime(form.opening_time)} – {formatTime(form.closing_time)}
+                      </p>
+                    </div>
+                    {openNow !== null && (
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide ${
+                        openNow
+                          ? 'bg-success/15 text-success border border-success/30'
+                          : 'bg-muted text-muted-foreground border border-border'
+                      }`}>
+                        {openNow ? 'Open now' : 'Closed'}
+                      </span>
+                    )}
+                  </div>
                 )}
 
+                {/* Description */}
                 {form.description && (
-                  <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-line">{form.description}</p>
+                  <div className="rounded-xl bg-muted/40 p-3">
+                    <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-line">{form.description}</p>
+                  </div>
                 )}
 
-                <div className="flex gap-2 pt-2">
+                {/* Action row — Call / WhatsApp / Maps */}
+                <div className="flex gap-2 pt-1">
                   {form.phone && (
-                    <div className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold"
+                    <div className="flex-1 h-11 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold"
                          style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}>
-                      <Phone className="w-3.5 h-3.5" /> Call
+                      <Phone className="w-4 h-4" /> Call
                     </div>
                   )}
                   {waNumber && (
-                    <div className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold text-white"
+                    <div className="flex-1 h-11 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-white"
                          style={{ background: '#25D366' }}>
-                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      <MessageCircle className="w-4 h-4" /> WhatsApp
                     </div>
                   )}
-                  <div className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold text-white"
+                  <div className="flex-1 h-11 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-white"
                        style={{ background: 'hsl(211 100% 45%)' }}>
-                    <MapPin className="w-3.5 h-3.5" /> Maps
+                    <Navigation className="w-4 h-4" /> Maps
                   </div>
                 </div>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground py-2 text-center bg-background">
+            <p className="text-[10px] text-muted-foreground py-2 text-center bg-background border-t border-border sticky bottom-0">
               Preview only — buttons disabled. Save changes to publish.
             </p>
           </TabsContent>

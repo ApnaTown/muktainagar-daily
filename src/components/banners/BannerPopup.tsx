@@ -73,30 +73,29 @@ export function BannerPopup() {
       aria-modal="true"
       aria-label={banner.title}
       className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
+      onClick={(e) => { if (canClose && e.target === e.currentTarget) handleClose(); }}
     >
-      <div className="relative w-full max-w-sm rounded-3xl overflow-hidden bg-card shadow-2xl">
+      <div className="relative w-full max-w-sm max-h-[90dvh] rounded-3xl overflow-hidden bg-card shadow-2xl flex flex-col">
         {/* Close button */}
         <button
           type="button"
           onClick={handleClose}
           disabled={!canClose}
           aria-label={canClose ? 'Close advertisement' : `Close available in ${remaining}s`}
-          className={`absolute top-3 right-3 z-10 inline-flex items-center justify-center rounded-full text-white transition ${
+          className={`absolute top-2.5 right-2.5 z-10 inline-flex items-center justify-center rounded-full text-white transition shadow-md ${
             canClose
-              ? 'w-9 h-9 bg-black/60 hover:bg-black/80 active:scale-95 cursor-pointer'
-              : 'min-w-[44px] h-9 px-3 bg-black/55 cursor-not-allowed text-xs font-bold gap-1'
+              ? 'w-10 h-10 bg-black/70 hover:bg-black/85 active:scale-95 cursor-pointer'
+              : 'h-8 min-w-[40px] px-2.5 bg-black/65 cursor-not-allowed text-[11px] font-bold gap-1'
           }`}
         >
-          {canClose ? <X className="w-5 h-5" /> : <><X className="w-3.5 h-3.5 opacity-70" /> {remaining}s</>}
+          {canClose ? <X className="w-5 h-5" /> : <><X className="w-3 h-3 opacity-70" /> {remaining}s</>}
         </button>
 
         {/* Image — clickable */}
         <button
           type="button"
           onClick={handleVisit}
-          className="block w-full overflow-hidden bg-muted"
-          style={{ aspectRatio: '3 / 4' }}
+          className="block w-full overflow-hidden bg-muted aspect-[3/4] sm:aspect-[4/5] max-h-[62dvh]"
         >
           <img
             src={banner.image_url}
@@ -106,7 +105,7 @@ export function BannerPopup() {
         </button>
 
         {/* Footer CTA */}
-        <div className="p-4 flex items-center gap-3">
+        <div className="mt-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-3 border-t border-border/50 bg-card">
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-foreground truncate">{banner.title}</p>
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Sponsored</p>

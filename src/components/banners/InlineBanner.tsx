@@ -36,8 +36,7 @@ export function InlineBanner({ banner }: Props) {
       rel="noopener noreferrer"
       aria-label={banner.title}
       onClick={() => trackClick(banner.id)}
-      className="block relative w-full overflow-hidden rounded-2xl border border-border shadow-sm hover:shadow-md transition-shadow group"
-      style={{ aspectRatio: '3 / 1' }}
+      className="block relative w-full overflow-hidden rounded-2xl border border-border shadow-sm hover:shadow-md transition-shadow group aspect-[16/9] sm:aspect-[3/1]"
     >
       <img
         src={banner.image_url}
@@ -45,7 +44,7 @@ export function InlineBanner({ banner }: Props) {
         loading="lazy"
         className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
       />
-      <span className="absolute top-1.5 left-1.5 text-[9px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded-md bg-background/70 text-foreground backdrop-blur-sm">
+      <span className="absolute top-1.5 left-1.5 text-[9px] sm:text-[10px] font-bold tracking-wide uppercase px-1 sm:px-1.5 py-px sm:py-0.5 rounded-md bg-background/70 text-foreground backdrop-blur-sm">
         Ad
       </span>
     </a>

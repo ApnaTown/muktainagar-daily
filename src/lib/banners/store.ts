@@ -5,6 +5,8 @@
  * changing the public API (load/list/create/update/remove/subscribe).
  */
 import { Banner, BannerPlacement, isBannerLive } from './types';
+import { extractStoragePath } from '@/components/admin/adminHelpers';
+import { supabase } from '@/integrations/supabase/client';
 
 const KEY = 'md_banners_v1';
 const SEED_KEY = 'md_banners_seeded_v1';
@@ -33,6 +35,23 @@ function safeWrite(list: Banner[]) {
     window.localStorage.setItem(KEY, JSON.stringify(list));
     window.dispatchEvent(new Event(EVENT));
   } catch { /* quota or disabled — silently ignore */ }
+}
+
+/**
+ * Reusable cleanup for a banner's previous image.
+ * - data: URLs and empty strings are no-ops (phase 1).
+ * - http(s) URLs pointing at the shop-images bucket are deleted via
+ *   the same `extractStoragePath` helper shops use, so the contract is
+ *   already in place for phase 2 (we'll just swap the bucket name).
+ * Fire-and-forget; failures are swallowed to match existing shop behavior.
+ */
+function cleanupBannerImage(url: string | undefined | null) {
+  if (!url) return;
+  if (url.startsWith('data:') || url.startsWith('blob:')) return;
+  const path = extractStoragePath(url);
+  if (!path) return;
+  // Phase 2: change bucket name to 'banner-images'.
+  void supabase.storage.from('shop-images').remove([path]).catch(() => {});
 }
 
 const DEMO_BANNERS: Banner[] = [
@@ -149,16 +168,21 @@ export function updateBanner(id: string, patch: Partial<Banner>): Banner | undef
   const list = safeRead();
   const i = list.findIndex((b) => b.id === id);
   if (i === -1) return undefined;
-  // TODO phase 2: when image_url changes, delete previous storage object.
+  const prevImage = list[i].image_url;
   list[i] = { ...list[i], ...patch, id: list[i].id, updated_at: nowIso() };
   safeWrite(list);
+  if (typeof patch.image_url === 'string' && patch.image_url !== prevImage) {
+    cleanupBannerImage(prevImage);
+  }
   return list[i];
 }
 
 export function removeBanner(id: string): void {
-  // TODO phase 2: also delete the storage object for image_url.
-  const list = safeRead().filter((b) => b.id !== id);
-  safeWrite(list);
+  const all = safeRead();
+  const row = all.find((b) => b.id === id);
+  const next = all.filter((b) => b.id !== id);
+  safeWrite(next);
+  if (row) cleanupBannerImage(row.image_url);
   try {
     window.localStorage.removeItem(SEEN_PREFIX + id);
     sessionStorage.removeItem(SESSION_VIEW_PREFIX + id);
