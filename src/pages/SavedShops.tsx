@@ -5,6 +5,7 @@ import { ArrowLeft, Bookmark, Search, X, ChevronDown, CheckSquare, Square, Trash
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ShopCard } from '@/components/ShopCard';
+import { BannerSlot } from '@/components/banners/BannerSlot';
 import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { PageSeo } from '@/components/seo/PageSeo';
 import { isShopOpen } from '@/lib/shopUtils';
@@ -201,7 +202,11 @@ export default function SavedShops() {
             No saved shops match “{query}”.
           </p>
         ) : (
-          filtered.map((s: any) => (
+          <>
+            {filtered.length >= 3 && (
+              <BannerSlot placement="saved_inline" fallback="homepage_inline" className="mb-1" />
+            )}
+            {filtered.map((s: any) => (
             <div key={s.id} className="relative">
               {selectMode && (
                 <button
@@ -224,7 +229,8 @@ export default function SavedShops() {
                 <ShopCard shop={s} />
               </div>
             </div>
-          ))
+            ))}
+          </>
         )}
       </main>
 

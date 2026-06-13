@@ -12,9 +12,21 @@ import { useToast } from '@/hooks/use-toast';
 const PLACEMENT_ORDER: BannerPlacement[] = [
   'popup',
   'homepage_inline',
+  'home_bottom',
   'shops_inline',
+  'shops_infeed',
   'category_inline',
+  'shop_detail_inline',
+  'saved_inline',
 ];
+
+const PLACEMENT_FALLBACK_HINT: Partial<Record<BannerPlacement, string>> = {
+  category_inline: 'Empty — will fall back to "Shops inline" when a single category is selected.',
+  shops_infeed: 'Empty — in-feed slot on the Shops list will fall back to "Shops inline".',
+  shop_detail_inline: 'Empty — shop detail pages will fall back to "Homepage inline".',
+  home_bottom: 'Empty — bottom of home will fall back to "Homepage inline".',
+  saved_inline: 'Empty — Saved Shops page will fall back to "Homepage inline".',
+};
 
 export function AdvertisementsTab() {
   const banners = useAllBanners();
@@ -98,7 +110,6 @@ export function AdvertisementsTab() {
         <div className="space-y-5">
           {PLACEMENT_ORDER.map((p) => {
             const list = grouped.get(p) ?? [];
-            if (list.length === 0) return null;
             const busyGroup = reorderingPlacement === p;
             return (
               <section key={p} className="space-y-2">
@@ -108,6 +119,11 @@ export function AdvertisementsTab() {
                   </h3>
                   {busyGroup && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
                 </header>
+                {list.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground italic px-1">
+                    {PLACEMENT_FALLBACK_HINT[p] ?? 'No banners in this slot yet.'}
+                  </p>
+                ) : (
                 <div className="space-y-2">
                   {list.map((b, i) => (
                     <article
@@ -199,6 +215,7 @@ export function AdvertisementsTab() {
                     </article>
                   ))}
                 </div>
+                )}
               </section>
             );
           })}

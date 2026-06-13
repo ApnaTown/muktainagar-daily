@@ -17,6 +17,7 @@ import { formatTime, isShopOpen } from '@/lib/shopUtils';
 import { toast } from 'sonner';
 import { useT } from '@/i18n';
 import { useLocalizedShop, useLocalizeCategoryName } from '@/hooks/useTranslationsCache';
+import { BannerSlot } from '@/components/banners/BannerSlot';
 
 /** Fire-and-forget engagement log — never blocks the UI */
 async function logEngagement(shopId: string, eventType: 'call' | 'whatsapp') {
@@ -447,6 +448,13 @@ export default function ShopDetail() {
             </p>
           </div>
         )}
+
+        {/* Inline ad — hidden for owner/admin */}
+        {!isOwner && !isAdmin && (
+          <BannerSlot placement="shop_detail_inline" fallback="homepage_inline" />
+        )}
+
+
 
         {/* Amenities — only when present. Accepts text[] or comma-separated string. */}
         {(() => {

@@ -545,12 +545,13 @@ export default function Shops() {
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-4 pb-28">
-        {/* Inline ad slots — category-specific when a single category is filtered */}
-        {selectedCategories.length === 1 ? (
-          <BannerSlot placement="category_inline" className="mb-3" />
-        ) : (
-          <BannerSlot placement="shops_inline" className="mb-3" />
-        )}
+        {/* Inline ad slot — category-specific when a single category is filtered, falls back to generic shops_inline */}
+        <BannerSlot
+          placement={selectedCategories.length === 1 ? 'category_inline' : 'shops_inline'}
+          fallback="shops_inline"
+          className="mb-3"
+        />
+
 
         {/* Active filter summary */}
         {activeFilterCount > 0 && filteredShops.length > 0 && (
@@ -720,9 +721,20 @@ export default function Shops() {
         ) : (
           <>
             <div className="space-y-3">
-              {pagedShops.map((shop: any) => (
-                <ShopCard key={shop.id} shop={shop as any} />
-              ))}
+              {pagedShops.map((shop: any, idx: number) => {
+                // In-feed banner: only on page 1, after the 3rd and 8th card, when list is long enough
+                const showAdAfter = safePage === 1 && pagedShops.length >= 4 && (idx === 2 || idx === 7);
+                return (
+                  <div key={shop.id}>
+                    <ShopCard shop={shop as any} />
+                    {showAdAfter && (
+                      <div className="mt-3">
+                        <BannerSlot placement="shops_infeed" fallback="shops_inline" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             {totalPages > 1 && (
               <div className="flex items-center justify-center gap-1.5 mt-5 flex-wrap">

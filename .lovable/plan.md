@@ -1,86 +1,106 @@
-# Plan — Banner cleanup + mobile polish + MyShop preview parity
+# Banner ads — fix category slot + expand placements
 
-Three small, independent UI/client-side improvements. No DB or schema changes.
+## Part A — Fix "category inline not showing"
 
-sql patch scrip[t if db changes
+**Root cause (not a code bug):** there is currently no banner row with `placement='category_inline'` in the database. The slot on `/shops?category=X` renders correctly but has nothing to show. The DB currently has only 3 rows: 1 popup, 1 homepage_inline, 1 shops_inline.
 
----
+**Fixes:**
 
-## 1. Reliable banner image storage cleanup
+1. **Graceful fallback in `BannerSlot`** — accept an optional `fallback?: BannerPlacement` prop. If the primary placement has no live banner, render the fallback placement's first banner. Update `src/pages/Shops.tsx` to always render a single slot:
+   ```tsx
+   <BannerSlot
+     placement={selectedCategories.length === 1 ? 'category_inline' : 'shops_inline'}
+     fallback="shops_inline"
+     className="mb-3"
+   />
+   ```
+   So when a category is selected but no category_inline banner exists, the generic shops_inline banner shows instead. No more empty slot.
 
-**Context**: Phase 1 banner images are stored as `data:` URLs inside the banner row in `localStorage`. There is no Supabase storage object yet. But shop images already use `extractStoragePath()` + `supabase.storage.from('shop-images').remove([path])` (see `MyShop.tsx`, `ShopModal.tsx`, `RequestsTab.tsx`). We will wire the **same cleanup contract** into the banner store now so that:
+2. **Admin hint** — in `AdvertisementsTab`, when a placement group is empty show a one-line muted hint ("No banner yet — this slot will fall back to Shops inline" for category_inline) so admins understand the relationship.
 
-- Phase 1 (data URLs) → just drops the row/old data URL from localStorage (no-op on storage).
-- Phase 2 (real bucket) → swapping the implementation will already delete the previous object on edit and on delete, with no caller changes.
-
-**Files modified**
-
-- `src/lib/banners/store.ts`
-  - Add internal helper `cleanupBannerImage(url)` that:
-    - returns early if `url` starts with `data:` or is empty,
-    - otherwise calls `extractStoragePath(url)` (imported from `@/components/admin/adminHelpers`); if it resolves to a path, calls `supabase.storage.from('shop-images').remove([path])` — fire-and-forget, errors swallowed (matches existing shop behavior). Phase 2 will switch the bucket name to `banner-images` in one place.
-  - `updateBanner(id, patch)`: if `patch.image_url` is provided AND differs from the current row's `image_url`, call `cleanupBannerImage(previous)` after the localStorage write succeeds.
-  - `removeBanner(id)`: read the row first; after the localStorage write, call `cleanupBannerImage(row.image_url)`. Continue to clear `md_banner_seen_<id>` and the session view marker.
-- `src/components/admin/BannerModal.tsx`
-  - Already calls `updateBanner`/`createBanner`; no change needed because cleanup is centralized in the store.
-- `src/components/admin/AdvertisementsTab.tsx`
-  - Already calls `removeBanner`; no change needed.
-
-**Why this satisfies the rule**: cleanup is centralized in one place, reuses the same `extractStoragePath` helper as shops, and is safe today (data URLs are skipped) while being ready for the Phase 2 bucket flip.
+No DB / schema / RLS changes for Part A.
 
 ---
 
-## 2. Mobile-friendly popup + inline banner sizing
+## Part B — New banner placements (brainstorm)
 
-**Files modified**
+Goal: add **a few high-value, non-annoying** slots. Mobile-first, never two ads stacked, never inside the popup flow, never on auth/admin/error pages.
 
-- `src/components/banners/BannerPopup.tsx`
-  - Container: keep `max-w-sm` but on very small screens cap the modal height to `max-h-[90dvh]` and make the inner column a flex layout (`flex flex-col`) so the image area shrinks instead of pushing the footer CTA off-screen.
-  - Image aspect: switch from fixed `3/4` to responsive — `aspect-[4/5]` on `sm+` and `aspect-[3/4]` below, with `max-h-[62dvh] object-cover` so the image never eats the whole viewport on short phones.
-  - Close countdown chip: move from absolute `top-3 right-3` overlapping the image to a small pill sitting just inside the top-right with a translucent rounded background, smaller footprint on mobile (`h-8 min-w-[40px] text-[11px]`), and once unlocked it becomes a clean 40×40 circular X. Keep `aria-label` rules.
-  - Footer CTA: sticky to the bottom of the card (`mt-auto`) so the Visit button is always reachable; use `safe-area-inset-bottom` padding (`pb-[max(0.75rem,env(safe-area-inset-bottom))]`).
-  - Tap outside: keep, but ignore when `!canClose` so users don't get a confusing no-op.
-- `src/components/banners/InlineBanner.tsx`
-  - Replace fixed `aspect-[3/1]` with responsive: `aspect-[16/9]` on mobile, `sm:aspect-[3/1]` from sm upward. This keeps the inline banner readable on narrow phones (current 3:1 is too thin at 360–390px widths and text inside the image gets crushed).
-  - Reduce the "Ad" pill size on mobile (`text-[9px] px-1 py-px`), upgrade to `text-[10px]` from `sm+`.
-- `src/components/banners/BannerSlot.tsx` — unchanged.
+### New placement values to add to the `placement` enum check
+Extend `placement` CHECK constraint and `PLACEMENT_LABELS` with:
 
-No store/logic changes; pure presentation.
+| New value | Where it shows | Frequency |
+|---|---|---|
+| `shops_infeed` | Inside the Shops list, injected after the **3rd** shop card and again after the **8th** card | Max 2 per page view |
+| `shop_detail_inline` | On `ShopDetail.tsx`, between the description card and the "Hours / Address" block | 1 per detail page |
+| `home_bottom` | On `Home.tsx`, just above the "Recently Added" section | 1 per home visit |
+| `saved_inline` | On `SavedShops.tsx`, above the saved list (only if user has ≥3 saves so empty state stays clean) | 1 |
+
+Skipped on purpose (low value or hurts UX):
+- MyShop dashboard (shopkeeper-only, not a public surface)
+- Error / 404 pages
+- Auth / Reset Password
+- Admin pages
+- Inside the popup (popup is already an ad)
+- Between every shop (too spammy — only 3rd & 8th)
+
+### In-feed rendering (`shops_infeed`)
+- New tiny component `ShopsFeedAd` that wraps `InlineBanner` in a list-item-shaped card matching shop card width and a subtle "Sponsored" label (reuse existing "Ad" pill).
+- In `Shops.tsx`, after building the paginated list, inject the ad at indices `[2, 7]` (0-based) **only on page 1**, and only if the page has ≥4 shops (so short result pages don't get crowded).
+- Use the same `BannerSlot` mechanic with placement `shops_infeed`, fallback `shops_inline`.
+- Cap to one IntersectionObserver view per render (existing `InlineBanner` already de-dupes per session).
+
+### `shop_detail_inline`
+- Single `<BannerSlot placement="shop_detail_inline" fallback="homepage_inline" className="my-4" />` between the description card and the hours/address block in `ShopDetail.tsx`.
+- Skip rendering if the user is the owner of that shop (no point showing an ad to the owner) — check via existing `is_shop_owner` hook/state already used on that page.
+
+### `home_bottom`
+- `<BannerSlot placement="home_bottom" fallback="homepage_inline" className="my-5" />` placed above "Recently Added" on `Home.tsx`.
+- If the same banner is already showing in the existing `homepage_inline` slot above, suppress the bottom render (BannerSlot can take an optional `excludeIds?: string[]` prop, or simply compare placement — keep it simple: just don't fall back to homepage_inline if a homepage_inline banner is already mounted higher on the page via a tiny module-level Set keyed by banner id, cleared on route change).
+
+### `saved_inline`
+- One slot on `SavedShops.tsx`. Renders only when `savedShops.length >= 3`.
 
 ---
 
-## 3. Improve MyShop "Detail page" preview
+## Part C — DB / SQL changes
 
-**Goal**: the Detail tab inside `ShopPreviewSheet` should look closer to the real `ShopDetail.tsx` page so shopkeepers see what customers see — without duplicating business logic.
+One SQL patch file: `docs/patches/2026-06-13_banner_placements.sql` (+ matching migration).
 
-**File modified**: `src/components/myshop/ShopPreviewSheet.tsx` only.
+```sql
+-- Extend allowed placements
+ALTER TABLE public.banners DROP CONSTRAINT IF EXISTS banners_placement_check;
+ALTER TABLE public.banners ADD CONSTRAINT banners_placement_check
+  CHECK (placement IN (
+    'popup',
+    'homepage_inline',
+    'shops_inline',
+    'category_inline',
+    'shops_infeed',
+    'shop_detail_inline',
+    'home_bottom',
+    'saved_inline'
+  ));
+```
 
-Improvements (all presentational, no new data fetches):
+No new tables, no new RLS, no new RPCs — the existing `banners` table, policies, `reorder_banners`, `increment_banner_view`, and `increment_banner_click` cover the new placements.
 
-1. **Hero polish** — add the same dark gradient overlay used on real shop hero (`bg-gradient-to-t from-black/55 via-black/0 to-black/0`) and a bottom-left title overlay matching `ShopDetail`. Move `StatusChip` to bottom-right of the hero to match production placement.
-2. **Categories row** — render badges for `shop.shop_categories` (already on the saved shop), matching the chip style from `ShopDetail` (`Tag` icon + muted pill). Skip if none.
-3. **Action row parity** — keep Call / WhatsApp / Maps but match real button order, gap, height (`h-11`), rounded `rounded-xl`, and icons (`Phone`, `MessageCircle`, `Navigation`) used on `ShopDetail`. Buttons stay non-interactive in preview but render exactly the same.
-4. **Hours block** — if both opening_time and closing_time are set, show the same "Open now / Closed" computed chip (reuse `isShopOpen` from `@/lib/shopUtils`) above the time range, just like `ShopDetail`. Pure read of `form` values — no API calls.
-5. **Description** — wrap in the same card surface (`rounded-xl bg-muted/40 p-3`) used on the live detail page so spacing matches.
-6. **Address block** — show `MapPin` + area · sub_area on line 1 and the address on line 2 inside a single grouped block to mirror the live page layout.
-7. **Scroll container** — bump `max-h-[70vh]` to `max-h-[75dvh]` and add `pb-6` so the last button isn't cropped on short screens.
-8. **Footer hint** — keep the "Preview only — buttons disabled" line, but style it as a sticky bar at the bottom of the scroll area for clarity.
-
-Out of scope for this preview update (would require fetching live data):
-
-- Bookmark button, share, claim modal, lightbox, engagement logging, related shops.
+After approval the regenerated types file will pick up the broadened type.
 
 ---
 
-## Technical details
+## Part D — Code changes (summary)
 
-- `cleanupBannerImage` lives in `store.ts` and is the **only** place we touch Supabase storage for banners, mirroring the pattern used for shops.
-- `removeBanner` must read the row **before** writing the filtered list, otherwise `image_url` is lost before cleanup runs.
-- All viewport-sensitive sizes use Tailwind responsive prefixes and `dvh` units (not `vh`) so the mobile address bar doesn't clip the popup CTA.
-- No changes to `useBanners`, `BannerSlot`, or the admin tab beyond what's listed.
+- `src/lib/banners/types.ts` — extend `BannerPlacement` union + `PLACEMENT_LABELS` with the 4 new entries.
+- `src/components/banners/BannerSlot.tsx` — add `fallback?: BannerPlacement` prop and a module-level "rendered ids per route" Set so the same banner doesn't render twice on one page.
+- `src/components/admin/AdvertisementsTab.tsx` — group the 4 new placements; empty-group hint line.
+- `src/components/admin/BannerModal.tsx` — placement dropdown picks up the new values automatically via `PLACEMENT_LABELS`.
+- `src/pages/Shops.tsx` — single slot with category→shops fallback; in-feed injection at indices 2 and 7 on page 1.
+- `src/pages/ShopDetail.tsx` — one inline slot (suppressed for owners).
+- `src/pages/Home.tsx` — bottom slot above Recently Added.
+- `src/pages/SavedShops.tsx` — slot when ≥3 saved.
 
-## Out of scope (Phase 2)
-
-- Real upload to a `banner-images` storage bucket.
-- DB persistence, RLS, cross-device sync.
-- Bucket creation + cleanup trigger SQL (will ship in the Phase 2 migration).
+## Out of scope
+- Frequency capping across sessions beyond the existing per-session view de-dupe.
+- Per-category banner targeting (today `category_inline` is shared across all categories — a later phase could add a `category_id` column).
+- Banner A/B testing, scheduling beyond start/end date, geo targeting.

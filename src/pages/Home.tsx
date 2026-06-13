@@ -743,6 +743,10 @@ export default function Home() {
         {/* Homepage inline banner */}
         <BannerSlot placement="homepage_inline" className="mb-5" />
 
+        {/* Homepage bottom banner — falls back to homepage_inline */}
+        <BannerSlot placement="home_bottom" fallback="homepage_inline" className="mb-5" />
+
+
         {/* Recently Added */}
         {recentShops.length >= 3 && (
           <section className="mb-6">
