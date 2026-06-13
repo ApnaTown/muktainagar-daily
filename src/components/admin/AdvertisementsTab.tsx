@@ -12,9 +12,21 @@ import { useToast } from '@/hooks/use-toast';
 const PLACEMENT_ORDER: BannerPlacement[] = [
   'popup',
   'homepage_inline',
+  'home_bottom',
   'shops_inline',
+  'shops_infeed',
   'category_inline',
+  'shop_detail_inline',
+  'saved_inline',
 ];
+
+const PLACEMENT_FALLBACK_HINT: Partial<Record<BannerPlacement, string>> = {
+  category_inline: 'Empty — will fall back to "Shops inline" when a single category is selected.',
+  shops_infeed: 'Empty — in-feed slot on the Shops list will fall back to "Shops inline".',
+  shop_detail_inline: 'Empty — shop detail pages will fall back to "Homepage inline".',
+  home_bottom: 'Empty — bottom of home will fall back to "Homepage inline".',
+  saved_inline: 'Empty — Saved Shops page will fall back to "Homepage inline".',
+};
 
 export function AdvertisementsTab() {
   const banners = useAllBanners();

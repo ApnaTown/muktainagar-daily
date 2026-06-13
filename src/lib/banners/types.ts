@@ -5,7 +5,11 @@ export type BannerPlacement =
   | 'popup'
   | 'homepage_inline'
   | 'shops_inline'
-  | 'category_inline';
+  | 'category_inline'
+  | 'shops_infeed'
+  | 'shop_detail_inline'
+  | 'home_bottom'
+  | 'saved_inline';
 
 export interface Banner {
   id: string;
@@ -27,9 +31,13 @@ export interface Banner {
 
 export const PLACEMENT_LABELS: Record<BannerPlacement, string> = {
   popup: 'Popup (Home, fullscreen)',
-  homepage_inline: 'Homepage inline',
-  shops_inline: 'Shops page inline',
-  category_inline: 'Category page inline',
+  homepage_inline: 'Homepage inline (top)',
+  home_bottom: 'Homepage bottom (above Recently Added)',
+  shops_inline: 'Shops page inline (top)',
+  shops_infeed: 'Shops list in-feed (between cards)',
+  category_inline: 'Category filter inline',
+  shop_detail_inline: 'Shop detail page inline',
+  saved_inline: 'Saved Shops page inline',
 };
 
 const ALLOWED_PROTOCOLS = ['http:', 'https:'];
