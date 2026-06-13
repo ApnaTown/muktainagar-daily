@@ -15,6 +15,7 @@ import { ShopPreviewSheet } from '@/components/myshop/ShopPreviewSheet';
 import { compressImage } from '@/lib/imageUtils';
 import { uploadShopImage } from '@/lib/storageNaming';
 import { extractStoragePath } from '@/components/admin/adminHelpers';
+import { isValidIndianPhone } from '@/lib/utils';
 
 const inputCls =
   'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm transition-shadow';
@@ -247,6 +248,10 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
   const [uploadingImg, setUploadingImg] = useState(false);
   const [localPreview, setLocalPreview] = useState<string>(''); // data URL flash after crop, until upload returns
   const oldImageUrlRef = useRef<string>(shop.image_url || '');
+  // URLs whose storage files should be deleted *only after* a successful save.
+  // This prevents leaving the row pointing at a deleted file if the user
+  // crops/removes a photo but navigates away before saving.
+  const pendingImageDeletionsRef = useRef<string[]>([]);
 
   type SyncStatus = 'idle' | 'pending' | 'error' | 'saved';
   const [toggleStatus, setToggleStatus] = useState<SyncStatus>('idle');
@@ -324,6 +329,16 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
       return;
     }
     if (!retryPatch && !form.name.trim()) { toast.error('Name is required'); return; }
+    if (!retryPatch) {
+      if (form.phone.trim() && !isValidIndianPhone(form.phone)) {
+        toast.error('Enter a valid 10-digit Indian phone number');
+        return;
+      }
+      if (form.whatsapp.trim() && !isValidIndianPhone(form.whatsapp)) {
+        toast.error('Enter a valid 10-digit WhatsApp number');
+        return;
+      }
+    }
     const patch = retryPatch ?? {
       name: form.name.trim(),
       description: form.description.trim() || null,
@@ -359,6 +374,15 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     toast.success('Shop updated.');
     // Sync image baseline so future image swaps know what to delete.
     oldImageUrlRef.current = patch.image_url || '';
+    // Now that the new image_url is persisted, it's safe to delete the
+    // previous storage files queued during this edit session.
+    const toDelete = pendingImageDeletionsRef.current
+      .filter((u) => u && u !== patch.image_url);
+    pendingImageDeletionsRef.current = [];
+    for (const url of toDelete) {
+      const p = extractStoragePath(url);
+      if (p) void supabase.storage.from('shop-images').remove([p]).catch(() => {});
+    }
     onSaved();
     setTimeout(() => setSaveStatus((s) => (s === 'saved' ? 'idle' : s)), 1500);
   }
@@ -371,9 +395,11 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
       const compressed = await compressImage(blob as unknown as File);
       const { publicUrl } = await uploadShopImage(compressed, form.name || shop.name || 'shop');
       const prevUrl = oldImageUrlRef.current;
+      // Defer deletion until save() persists the new image_url. This avoids
+      // leaving the row pointing at a deleted storage file if the user
+      // abandons the edit before saving.
       if (prevUrl && prevUrl !== publicUrl) {
-        const oldPath = extractStoragePath(prevUrl);
-        if (oldPath) await supabase.storage.from('shop-images').remove([oldPath]).catch(() => {});
+        pendingImageDeletionsRef.current.push(prevUrl);
       }
       oldImageUrlRef.current = publicUrl;
       set('image_url', publicUrl);
@@ -391,8 +417,8 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     if (!form.image_url) return;
     if (!window.confirm('Remove shop photo? The image file will be deleted.')) return;
     const prevUrl = oldImageUrlRef.current || form.image_url;
-    const oldPath = extractStoragePath(prevUrl);
-    if (oldPath) await supabase.storage.from('shop-images').remove([oldPath]).catch(() => {});
+    // Defer deletion until save() so the row never points at a deleted file.
+    if (prevUrl) pendingImageDeletionsRef.current.push(prevUrl);
     oldImageUrlRef.current = '';
     set('image_url', '');
     toast.success('Photo removed — tap Save to publish.');

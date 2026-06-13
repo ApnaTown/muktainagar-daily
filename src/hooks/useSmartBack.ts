@@ -15,6 +15,10 @@ const VALID_ROUTE_PATTERNS: RegExp[] = [
   /^\/category\/[^/?#]+(?:\?.*)?$/,
   /^\/shop\/[^/?#]+(?:\?.*)?$/,
   /^\/admin(?:\/login)?(?:\?.*)?$/,
+  /^\/my-shop(?:\?.*)?$/,
+  /^\/saved-shops(?:\?.*)?$/,
+  /^\/reset-password(?:\?.*)?$/,
+  /^\/auth(?:\?.*)?$/,
 ];
 
 function isValidAppRoute(path: string | null): path is string {

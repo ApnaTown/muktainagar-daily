@@ -257,7 +257,7 @@ export default function Home() {
   });
 
   const { data: shops = [] } = useQuery({
-    queryKey: ['shops', 'all', ''],
+    queryKey: ['shops', 'all'],
     placeholderData: (previousData) => previousData,
     queryFn: async () => {
       // B1 — slim select: only columns this page renders + the join shape used downstream.

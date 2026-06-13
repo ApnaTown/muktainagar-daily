@@ -196,11 +196,11 @@ export function trackView(id: string): void {
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
   } catch { /* ignore */ }
-  void supabase.rpc('increment_banner_view', { _id: id }).then(() => {}, () => {});
+  void (supabase as any).rpc('increment_banner_view', { _id: id }).then(() => {}, () => {});
 }
 
 export function trackClick(id: string): void {
-  void supabase.rpc('increment_banner_click', { _id: id }).then(() => {}, () => {});
+  void (supabase as any).rpc('increment_banner_click', { _id: id }).then(() => {}, () => {});
 }
 
 /* ---------------- Popup seen TTL ---------------- */

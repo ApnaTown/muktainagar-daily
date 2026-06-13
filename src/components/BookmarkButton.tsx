@@ -63,7 +63,7 @@ export function BookmarkButton({ shopId, className }: Props) {
     haptic('press');
     if (!user) {
       toast.message('Sign in to save shops');
-      navigate(`/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`);
+      navigate(`/auth?next=${encodeURIComponent(location.pathname + location.search)}`);
       return;
     }
     toggle.mutate();

@@ -164,7 +164,7 @@ export default function Shops() {
 
   // Auto-refresh open/closed status every 60 seconds
   useInterval(useCallback(() => {
-    qc.invalidateQueries({ queryKey: ['shops'] });
+    qc.invalidateQueries({ queryKey: ['shops', 'all'] });
   }, [qc]), 60_000);
 
   const { data: shops = [], isLoading, isError, refetch } = useQuery({

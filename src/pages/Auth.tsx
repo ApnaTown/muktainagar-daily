@@ -6,6 +6,7 @@ import { useNavigate, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { MapPin, Mail, Lock, User as UserIcon, ArrowLeft, CheckCircle2, UserCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { safeRelativePath } from '@/lib/utils';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
@@ -74,7 +75,11 @@ export default function Auth() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [params] = useSearchParams();
-  const nextPath = params.get('next');
+  // Accept both `next` (canonical) and legacy `redirect`. Validate it's a
+  // same-origin relative path to prevent open-redirect attacks via
+  // `/auth?next=https://evil.com`.
+  const rawNext = params.get('next') ?? params.get('redirect');
+  const nextPath = safeRelativePath(rawNext);
   const claimFlag = params.get('claim');
   const redirectTo = nextPath
     ? `${nextPath}${claimFlag ? (nextPath.includes('?') ? '&' : '?') + 'claim=1' : ''}`

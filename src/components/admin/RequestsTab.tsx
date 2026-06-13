@@ -15,6 +15,7 @@ import { extractStoragePath } from './adminHelpers';
 import { renameShopImage } from '@/lib/storageNaming';
 import { optimizedImage, optimizedSrcSet } from '@/lib/uxUtils';
 import { downloadCsv } from '@/lib/csvUtils';
+import { isSafeHttpUrl } from '@/lib/utils';
 
 type RequestStatus = 'pending' | 'approved' | 'rejected';
 
@@ -397,7 +398,7 @@ export function RequestsTab({ onShopCreated }: RequestsTabProps) {
                     </span>
                   </div>
                 </div>
-              ) : viewRequest.maps_link ? (
+              ) : viewRequest.maps_link && isSafeHttpUrl(viewRequest.maps_link) ? (
                 <div className="flex items-start gap-3">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide w-20 shrink-0 pt-0.5">Location</span>
                   <a

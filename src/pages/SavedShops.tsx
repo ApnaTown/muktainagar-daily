@@ -24,7 +24,7 @@ export default function SavedShops() {
   const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) navigate('/auth?redirect=/saved-shops', { replace: true });
+    if (!loading && !user) navigate('/auth?next=/saved-shops', { replace: true });
   }, [user, loading, navigate]);
 
   const { data: shops, isLoading } = useQuery({
