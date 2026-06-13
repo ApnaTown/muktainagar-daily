@@ -224,6 +224,7 @@ export function AdvertisementsTab() {
                     </article>
                   ))}
                 </div>
+                )}
               </section>
             );
           })}
