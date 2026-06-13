@@ -110,8 +110,21 @@ export function AdvertisementsTab() {
         <div className="space-y-5">
           {PLACEMENT_ORDER.map((p) => {
             const list = grouped.get(p) ?? [];
-            if (list.length === 0) return null;
             const busyGroup = reorderingPlacement === p;
+            return (
+              <section key={p} className="space-y-2">
+                <header className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    {PLACEMENT_LABELS[p]} <span className="text-foreground/70">({list.length})</span>
+                  </h3>
+                  {busyGroup && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+                </header>
+                {list.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground italic px-1">
+                    {PLACEMENT_FALLBACK_HINT[p] ?? 'No banners in this slot yet.'}
+                  </p>
+                ) : (
+                <div className="space-y-2">
             return (
               <section key={p} className="space-y-2">
                 <header className="flex items-center justify-between">
