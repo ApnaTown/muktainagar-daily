@@ -125,15 +125,6 @@ export function AdvertisementsTab() {
                   </p>
                 ) : (
                 <div className="space-y-2">
-            return (
-              <section key={p} className="space-y-2">
-                <header className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                    {PLACEMENT_LABELS[p]} <span className="text-foreground/70">({list.length})</span>
-                  </h3>
-                  {busyGroup && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
-                </header>
-                <div className="space-y-2">
                   {list.map((b, i) => (
                     <article
                       key={b.id}
