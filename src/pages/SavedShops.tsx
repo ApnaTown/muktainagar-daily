@@ -229,7 +229,8 @@ export default function SavedShops() {
                 <ShopCard shop={s} />
               </div>
             </div>
-          ))
+            ))}
+          </>
         )}
       </main>
 
