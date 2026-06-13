@@ -14,7 +14,7 @@ interface Props {
 // Per-route de-dupe: prevent the same banner from rendering twice on a single page render.
 const renderedThisPaint = new Map<string, Set<string>>();
 let lastPaintKey = '';
-function pickBanner(routeKey: string, candidate: { id: string } | undefined) {
+function pickBanner<T extends { id: string }>(routeKey: string, candidate: T | undefined): T | undefined {
   if (lastPaintKey !== routeKey) {
     renderedThisPaint.clear();
     lastPaintKey = routeKey;
