@@ -360,7 +360,7 @@ export function RequestListingModal({ onClose }: Props) {
             <Store className="w-5 h-5 text-primary shrink-0" />
             <h2 className="font-bold text-lg text-foreground">List Your Shop</h2>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-muted rounded-lg transition-colors"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} aria-label="Close" className="p-1 hover:bg-muted rounded-lg transition-colors"><X className="w-5 h-5" /></button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">

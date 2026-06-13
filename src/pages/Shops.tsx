@@ -373,10 +373,10 @@ export default function Shops() {
       <PageSeo
         title={
           debouncedSearch
-            ? `"${debouncedSearch}" — Search Muktainagar Daily`
+            ? `"${debouncedSearch.slice(0, 30)}" — Muktainagar Daily`
             : selectedCategories.length === 1
-            ? `${selectedCategories[0]} in Muktainagar — Muktainagar Daily`
-            : 'All Shops in Muktainagar — Muktainagar Daily'
+            ? `${selectedCategories[0]} in Muktainagar | Muktainagar Daily`
+            : 'All Shops in Muktainagar | Muktainagar Daily'
         }
         description={
           debouncedSearch
@@ -505,7 +505,7 @@ export default function Shops() {
             {availability === 'closed' && (
               <span className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary">
                 🔴 Closed Now
-                <button onClick={() => removeFilter('availability')} className="ml-0.5 hover:opacity-70">
+                <button onClick={() => removeFilter('availability')} aria-label="Remove Closed Now filter" className="ml-0.5 hover:opacity-70">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -513,7 +513,7 @@ export default function Shops() {
             {selectedAreas.map((area) => (
               <span key={area} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
                 📍 {area}
-                <button onClick={() => removeFilter('area', area)} className="ml-0.5 hover:opacity-70">
+                <button onClick={() => removeFilter('area', area)} aria-label={`Remove ${area} filter`} className="ml-0.5 hover:opacity-70">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -526,7 +526,7 @@ export default function Shops() {
                 return (
                   <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
                     {opt?.icon} {label}
-                    <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
+                    <button onClick={() => removeFilter('category', cat)} aria-label={`Remove ${label} filter`} className="ml-0.5 hover:opacity-70">
                       <X className="w-3 h-3" />
                     </button>
                   </span>

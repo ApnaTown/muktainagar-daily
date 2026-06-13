@@ -209,7 +209,13 @@ export default function ShopDetail() {
   // Build per-shop SEO meta + LocalBusiness JSON-LD
   const slugSeg = (shop as any).slug || shop.id;
   const where = [shop.area, (shop as any).sub_area].filter(Boolean).join(', ');
-  const seoTitle = `${shop.name}${where ? ` — ${where}` : ''} | Muktainagar Daily`;
+  // Keep <title> under ~60 chars: prefer "Name — Area"; drop area if name alone is long; only add brand suffix if room.
+  const baseTitle = where && `${shop.name} — ${where}`.length <= 60
+    ? `${shop.name} — ${where}`
+    : shop.name;
+  const seoTitle = `${baseTitle} | Muktainagar Daily`.length <= 60
+    ? `${baseTitle} | Muktainagar Daily`
+    : baseTitle;
   const seoDesc = (shop.description && String(shop.description).slice(0, 155)) ||
     `Contact ${shop.name}${where ? ` in ${where}` : ''}, Muktainagar. Phone, WhatsApp, hours and directions.`;
   const localBusinessLd: any = {
@@ -249,7 +255,7 @@ export default function ShopDetail() {
         description={seoDesc}
         path={`/shop/${slugSeg}`}
         image={shop.image_url || undefined}
-        ogType="business.business"
+        ogType="website"
         jsonLd={localBusinessLd}
       />
 
@@ -257,6 +263,7 @@ export default function ShopDetail() {
         <div className="max-w-lg mx-auto flex items-center gap-3">
           <button
             onClick={() => goBack('/shops')}
+            aria-label="Back"
             className="p-1 hover:bg-primary-foreground/10 rounded-lg transition-colors shrink-0"
           >
             <ArrowLeft className="w-6 h-6" />
@@ -346,7 +353,7 @@ export default function ShopDetail() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-xl font-bold text-foreground">{shop.name}</h2>
+                <p className="text-xl font-bold text-foreground" aria-hidden="true">{shop.name}</p>
 
                 {/* Verified badge — CSS tooltip on hover/focus */}
                 {isVerified && (
@@ -432,9 +439,9 @@ export default function ShopDetail() {
         {/* Description — only when present */}
         {shop.description && shop.description.trim() && (
           <div className="bg-card rounded-xl border border-border p-4">
-            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-1.5">
+            <h2 className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-1.5">
               About
-            </p>
+            </h2>
             <p className="text-foreground text-sm leading-relaxed whitespace-pre-line break-words">
               {shop.description}
             </p>
@@ -454,9 +461,9 @@ export default function ShopDetail() {
             <div className="bg-card rounded-xl border border-border p-4">
               <div className="flex items-center gap-1.5 mb-2.5">
                 <Sparkles className="w-4 h-4 text-primary" />
-                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                <h2 className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
                   Amenities
-                </p>
+                </h2>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {items.map((label, i) => (

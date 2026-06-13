@@ -95,7 +95,7 @@ export function ClaimShopModal({ shopId, shopName, onClose }: Props) {
               <p className="text-[11px] text-muted-foreground truncate max-w-[200px]">{shopName}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted">
+          <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-muted">
             <X className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>

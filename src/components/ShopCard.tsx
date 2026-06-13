@@ -95,7 +95,7 @@ export function ShopCard({ shop: rawShop }: { shop: Shop }) {
               {allCats.slice(0, 1).map((c, i) => (
                 <span key={i} className="text-base leading-none shrink-0">{c.icon}</span>
               ))}
-              <h3 className="font-bold text-foreground text-sm sm:text-base leading-snug truncate min-w-0">{shop.name}</h3>
+              <h2 className="font-bold text-foreground text-sm sm:text-base leading-snug truncate min-w-0">{shop.name}</h2>
             </div>
 
             {/* Verified + Claimed chips on their own row so they never orphan */}

@@ -566,6 +566,7 @@ export default function Home() {
             <div className="flex flex-col min-w-0 mr-16 sm:mr-0">
               <h1 className="text-base sm:text-xl md:text-2xl font-bold tracking-tight leading-tight text-primary-foreground truncate">
                 Muktainagar Daily
+                <span className="sr-only"> — Local Business Directory for Muktainagar, Jalgaon</span>
               </h1>
               <span
                 className="text-[9px] sm:text-[10px] md:text-[11px] font-semibold tracking-widest uppercase leading-none mt-0.5 truncate"
@@ -608,6 +609,7 @@ export default function Home() {
             />
             <button
               type="submit"
+              aria-label="Search shops"
               className="absolute right-2 top-1/2 -translate-y-1/2 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition-colors active:scale-95 whitespace-nowrap"
               style={{ background: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }}
             >
@@ -668,7 +670,7 @@ export default function Home() {
             {availability === 'closed' && (
               <span className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary">
                 🔴 Closed Now
-                <button onClick={() => removeFilter('availability')} className="ml-0.5 hover:opacity-70">
+                <button onClick={() => removeFilter('availability')} aria-label="Remove Closed Now filter" className="ml-0.5 hover:opacity-70">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -676,7 +678,7 @@ export default function Home() {
             {selectedAreas.map((area) => (
               <span key={area} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
                 📍 {area}
-                <button onClick={() => removeFilter('area', area)} className="ml-0.5 hover:opacity-70">
+                <button onClick={() => removeFilter('area', area)} aria-label={`Remove ${area} filter`} className="ml-0.5 hover:opacity-70">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -689,7 +691,7 @@ export default function Home() {
                 return (
                   <span key={cat} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-primary-foreground text-primary whitespace-nowrap">
                     {opt?.icon} {label}
-                    <button onClick={() => removeFilter('category', cat)} className="ml-0.5 hover:opacity-70">
+                    <button onClick={() => removeFilter('category', cat)} aria-label={`Remove ${label} filter`} className="ml-0.5 hover:opacity-70">
                       <X className="w-3 h-3" />
                     </button>
                   </span>
