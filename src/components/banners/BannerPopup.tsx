@@ -100,6 +100,9 @@ export function BannerPopup() {
           <img
             src={banner.image_url}
             alt={banner.title}
+            width={384}
+            height={512}
+            decoding="async"
             className="w-full h-full object-cover"
           />
         </button>

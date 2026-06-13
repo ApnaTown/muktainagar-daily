@@ -30,5 +30,7 @@ export function isValidPhone(phone: string): boolean {
   return phone.replace(/\D/g, '').length >= 10;
 }
 
-export const inputCls =
-  'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm';
+// `inputCls` is exported from '@/lib/utils' so all admin + public request
+// forms share the same input styling. Re-exported here for backwards
+// compatibility with existing admin imports.
+export { inputCls } from '@/lib/utils';

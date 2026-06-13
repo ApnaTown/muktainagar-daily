@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck, X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { isValidIndianPhone } from '@/lib/utils';
 
 interface Props {
   shopId: string;
@@ -63,10 +64,10 @@ export function ClaimShopModal({ shopId, shopName, onClose }: Props) {
   }
 
   const phoneDigits = phone.replace(/\D/g, '');
-  const valid = phoneDigits.length >= 10;
+  const valid = isValidIndianPhone(phone);
 
   async function submit() {
-    if (!valid) { toast.error('Enter a valid 10-digit phone number'); return; }
+    if (!valid) { toast.error('Enter a valid Indian mobile (10 digits, starts 6–9)'); return; }
     setSubmitting(true);
     const { error } = await supabase.from('shop_claims').insert({
       shop_id: shopId,

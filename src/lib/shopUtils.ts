@@ -93,9 +93,11 @@ export function getShopStatus(shop: {
     ? (nowMins >= openMins || nowMins < closeMins)
     : (nowMins >= openMins && nowMins < closeMins);
 
-  // Manual override: owner toggled OPEN but we're outside scheduled hours → keep open.
+  // Owner toggled OPEN but we're outside scheduled hours. Keep open, but
+  // signal "after hours" so visitors don't see a stale "Open now" 24/7
+  // when an owner forgets to toggle off.
   if (!insideHours) {
-    return { open: true, label: 'Open now', urgency: 'normal' };
+    return { open: true, label: 'Open · after hours', urgency: 'normal' };
   }
 
   // Inside scheduled hours, owner has not overridden → countdown to close.

@@ -40,3 +40,7 @@ export function isValidIndianPhone(raw: string): boolean {
   if (digits.length === 12 && digits.startsWith('91') && /^[6-9]/.test(digits.slice(2))) return true;
   return false;
 }
+
+/** Shared text-input Tailwind class used across admin + request forms. */
+export const inputCls =
+  'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm';

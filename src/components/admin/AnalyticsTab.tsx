@@ -107,8 +107,14 @@ export function AnalyticsTab() {
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
   }, [rows, shopLookup]);
 
-  const totalCalls = rows.filter((r) => r.event_type === 'call').length;
-  const totalWhatsApp = rows.filter((r) => r.event_type === 'whatsapp').length;
+  const { totalCalls, totalWhatsApp } = useMemo(() => {
+    let call = 0, wa = 0;
+    for (const r of rows) {
+      if (r.event_type === 'call') call++;
+      else if (r.event_type === 'whatsapp') wa++;
+    }
+    return { totalCalls: call, totalWhatsApp: wa };
+  }, [rows]);
 
   return (
     <div className="space-y-6">

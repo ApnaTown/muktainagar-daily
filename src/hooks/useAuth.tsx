@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 export type AppRole = 'admin' | 'shopkeeper' | 'user';
 
@@ -60,7 +61,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (error) throw error;
         const list = (data || []).map((r: any) => r.role as AppRole);
         setRoles(list.length ? list : ['user']);
-      } catch {
+      } catch (err) {
+        // Surface role-fetch failures instead of silently demoting the user
+        // to ['user'] — a transient network blip would otherwise lock an
+        // admin out of their dashboard until a hard refresh.
+        // eslint-disable-next-line no-console
+        console.error('[auth] Failed to load user roles', err);
+        toast.error('Could not verify your access level. Some features may be hidden — refresh to retry.');
         setRoles(['user']);
       } finally {
         setRolesLoading(false);

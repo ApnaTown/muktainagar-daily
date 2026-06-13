@@ -35,7 +35,14 @@ export function BannerPreview({ title, imageUrl, placement, closeEnableSeconds }
             )}
           </div>
           <div className="aspect-[3/4] w-full overflow-hidden bg-muted">
-            <img src={imageUrl} alt={safeTitle} className="w-full h-full object-cover" />
+            <img
+              src={imageUrl}
+              alt={safeTitle}
+              width={220}
+              height={293}
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
           </div>
           <div className="p-2.5 flex items-center gap-2 border-t border-border/50">
             <div className="flex-1 min-w-0">
@@ -54,7 +61,14 @@ export function BannerPreview({ title, imageUrl, placement, closeEnableSeconds }
   // Inline placements
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-border shadow-sm aspect-[3/1]">
-      <img src={imageUrl} alt={safeTitle} className="absolute inset-0 w-full h-full object-cover" />
+      <img
+        src={imageUrl}
+        alt={safeTitle}
+        width={900}
+        height={300}
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover"
+      />
       <span className="absolute top-1.5 left-1.5 text-[10px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded-md bg-background/70 text-foreground backdrop-blur-sm">
         Ad
       </span>

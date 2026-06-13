@@ -3,27 +3,37 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useNavigate, useLocation } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, lazy, Suspense } from "react";
 import { IN_APP_HISTORY_FLAG } from "@/hooks/useSmartBack";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import Home from "./pages/Home";
 import Shops from "./pages/Shops";
 import ShopDetail from "./pages/ShopDetail";
-import AdminLogin from "./pages/AdminLogin";
-import AdminDashboard from "./pages/AdminDashboard";
-import Auth from "./pages/Auth";
-import ResetPassword from "./pages/ResetPassword";
-import MyShop from "./pages/MyShop";
-import SavedShops from "./pages/SavedShops";
 import NotFound from "./pages/NotFound";
-import BadRequest from "./pages/BadRequest";
-import Unauthorized from "./pages/Unauthorized";
-import Forbidden from "./pages/Forbidden";
-import InternalError from "./pages/InternalError";
-import BadGateway from "./pages/BadGateway";
-import ServiceUnavailable from "./pages/ServiceUnavailable";
 import { useToast } from "@/hooks/use-toast";
+
+// Code-split routes that are not on the public hot path. The admin subtree,
+// auth flows, account pages, and rarely-hit error pages all become their
+// own chunks so anonymous visitors don't pay for ~30–60 KB of admin JS.
+const AdminLogin        = lazy(() => import("./pages/AdminLogin"));
+const AdminDashboard    = lazy(() => import("./pages/AdminDashboard"));
+const Auth              = lazy(() => import("./pages/Auth"));
+const ResetPassword     = lazy(() => import("./pages/ResetPassword"));
+const MyShop            = lazy(() => import("./pages/MyShop"));
+const SavedShops        = lazy(() => import("./pages/SavedShops"));
+const BadRequest        = lazy(() => import("./pages/BadRequest"));
+const Unauthorized      = lazy(() => import("./pages/Unauthorized"));
+const Forbidden         = lazy(() => import("./pages/Forbidden"));
+const InternalError     = lazy(() => import("./pages/InternalError"));
+const BadGateway        = lazy(() => import("./pages/BadGateway"));
+const ServiceUnavailable= lazy(() => import("./pages/ServiceUnavailable"));
+
+const RouteFallback = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground text-sm">
+    Loading…
+  </div>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -99,10 +109,13 @@ function CategoryRedirect() {
   const navigate = useNavigate();
   useEffect(() => {
     if (!id) { navigate('/shops', { replace: true }); return; }
-    supabase.from('categories').select('name').eq('id', id).single().then(({ data }) => {
-      if (data?.name) navigate(`/shops?category=${encodeURIComponent(data.name)}`, { replace: true });
-      else navigate('/shops', { replace: true });
-    });
+    supabase.from('categories').select('name').eq('id', id).single().then(
+      ({ data }) => {
+        if (data?.name) navigate(`/shops?category=${encodeURIComponent(data.name)}`, { replace: true });
+        else navigate('/shops', { replace: true });
+      },
+      () => navigate('/shops', { replace: true }),
+    );
   }, [id, navigate]);
   return (
     <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground text-sm">
@@ -119,7 +132,8 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <HistoryTracker />
-          <Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/shops" element={<Shops />} />
             <Route path="/category/:id" element={<CategoryRedirect />} />
@@ -137,7 +151,8 @@ const App = () => (
             <Route path="/error/502" element={<BadGateway />} />
             <Route path="/error/503" element={<ServiceUnavailable />} />
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

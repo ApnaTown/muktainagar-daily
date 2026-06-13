@@ -42,7 +42,9 @@ export function CategoryModal({ category, onClose, onSaved }: CategoryModalProps
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) { toast.error('Category name is required'); return; }
+    const trimmedName = form.name.trim();
+    if (!trimmedName) { toast.error('Category name is required'); return; }
+    if (trimmedName.length > 60) { toast.error('Category name must be 60 characters or fewer'); return; }
     setSaving(true);
     let error: any;
     let savedId = category.id as string | undefined;

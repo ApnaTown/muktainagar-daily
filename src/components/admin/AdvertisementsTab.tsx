@@ -139,7 +139,15 @@ export function AdvertisementsTab() {
 
                       <div className="w-20 h-20 rounded-lg overflow-hidden bg-muted shrink-0 border border-border">
                         {b.image_url ? (
-                          <img src={b.image_url} alt={b.title} className="w-full h-full object-cover" />
+                          <img
+                            src={b.image_url}
+                            alt={b.title}
+                            width={80}
+                            height={80}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover"
+                          />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-xl">🖼️</div>
                         )}

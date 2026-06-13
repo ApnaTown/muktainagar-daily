@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { PageSeo } from '@/components/seo/PageSeo';
 
 import { useNavigate } from 'react-router-dom';
@@ -14,10 +14,15 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [hasRecoverySession, setHasRecoverySession] = useState<boolean | null>(null);
+  const redirectTimer = useRef<number | null>(null);
 
   const { updatePassword } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  useEffect(() => () => {
+    if (redirectTimer.current !== null) window.clearTimeout(redirectTimer.current);
+  }, []);
 
   // Verify the user landed here via a recovery link (Supabase puts a session in URL hash).
   useEffect(() => {
@@ -44,7 +49,7 @@ export default function ResetPassword() {
     if (error) { setError(error.message || 'Could not update password.'); return; }
     setDone(true);
     toast({ title: 'Password updated', description: 'You can now sign in with your new password.' });
-    setTimeout(() => navigate('/auth'), 2000);
+    redirectTimer.current = window.setTimeout(() => navigate('/auth'), 2000);
   };
 
   return (

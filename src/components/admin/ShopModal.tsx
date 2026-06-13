@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import { normalizePhone } from '@/lib/shopUtils';
 import { compressImage } from '@/lib/imageUtils';
 import { parseGoogleMapsLink } from '@/lib/mapsUtils';
-import { extractStoragePath, normalizeWhatsApp, isValidPhone, inputCls } from './adminHelpers';
+import { extractStoragePath, normalizeWhatsApp, inputCls } from './adminHelpers';
+import { isValidIndianPhone } from '@/lib/utils';
 import { uploadShopImage, renameShopImage } from '@/lib/storageNaming';
 import { TimePickerField } from '@/components/shared/TimePickerField';
 import { ImageCropPicker } from '@/components/shared/ImageCropPicker';
@@ -200,8 +201,8 @@ export function ShopModal({ shop, onClose, onSaved }: ShopModalProps) {
     const errs: Record<string, string> = {};
     if (!form.name.trim()) errs.name = 'Shop name is required';
     if (!form.phone.trim()) errs.phone = 'Phone number is required';
-    else if (!isValidPhone(form.phone)) errs.phone = 'Enter a valid phone number (at least 10 digits)';
-    if (form.whatsapp.trim() && !isValidPhone(form.whatsapp)) errs.whatsapp = 'Enter a valid WhatsApp number (at least 10 digits)';
+    else if (!isValidIndianPhone(form.phone)) errs.phone = 'Enter a valid Indian mobile (10 digits, starts 6–9)';
+    if (form.whatsapp.trim() && !isValidIndianPhone(form.whatsapp)) errs.whatsapp = 'Enter a valid WhatsApp number (10 digits, starts 6–9)';
     if (!form.area.trim() && !form.address.trim()) errs.area = 'Area or address is required';
     if (form.latitude) { const lat = parseFloat(form.latitude); if (isNaN(lat) || lat < -90 || lat > 90) errs.latitude = 'Latitude must be between -90 and 90'; }
     if (form.longitude) { const lon = parseFloat(form.longitude); if (isNaN(lon) || lon < -180 || lon > 180) errs.longitude = 'Longitude must be between -180 and 180'; }

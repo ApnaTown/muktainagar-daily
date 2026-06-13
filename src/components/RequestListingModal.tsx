@@ -15,30 +15,15 @@ import { MarathiMirrorField } from '@/components/shared/MarathiMirrorField';
 import { TranslateAllButton } from '@/components/shared/TranslateAllButton';
 import { DEV_AUTOFILL, DUMMY_SHOP_DATA } from '@/lib/devHelpers';
 import { uploadShopImage } from '@/lib/storageNaming';
+import { isValidIndianPhone, inputCls } from '@/lib/utils';
+import { normalizeWhatsApp } from '@/components/admin/adminHelpers';
 
 
 /* ── helpers ────────────────────────────────────────────────────── */
 
-function isValidIndianPhone(raw: string): boolean {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length === 10 && /^[6-9]/.test(digits)) return true;
-  if (digits.length === 11 && digits.startsWith('0') && /^[6-9]/.test(digits.slice(1))) return true;
-  if (digits.length === 12 && digits.startsWith('91') && /^[6-9]/.test(digits.slice(2))) return true;
-  return false;
-}
-
-function normalizeWhatsApp(raw: string): string {
-  const normalized = normalizePhone(raw);
-  if (normalized.length === 10) return `91${normalized}`;
-  return normalized;
-}
-
 function normalizeArea(s: string): string {
   return s.trim().replace(/(^|[\s,])([a-z])/g, (_, sep, c) => sep + c.toUpperCase());
 }
-
-const inputCls =
-  'w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

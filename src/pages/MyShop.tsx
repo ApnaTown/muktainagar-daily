@@ -264,6 +264,14 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
   const toggleInFlight = useRef(false);
   const saveInFlight   = useRef(false);
   const lastFailedSavePatch = useRef<any | null>(null);
+  // Status auto-reset timers — kept in refs so we can cancel them on unmount
+  // and avoid setState-after-unmount warnings if the user navigates away.
+  const toggleStatusTimer = useRef<number | null>(null);
+  const saveStatusTimer   = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (toggleStatusTimer.current !== null) window.clearTimeout(toggleStatusTimer.current);
+    if (saveStatusTimer.current   !== null) window.clearTimeout(saveStatusTimer.current);
+  }, []);
 
   function set<K extends keyof typeof form>(k: K, v: typeof form[K]) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -320,7 +328,11 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
     }
     setToggleStatus('saved');
     toast.success(next ? 'Marked as Open' : 'Marked as Closed');
-    setTimeout(() => setToggleStatus((s) => (s === 'saved' ? 'idle' : s)), 1500);
+    if (toggleStatusTimer.current !== null) window.clearTimeout(toggleStatusTimer.current);
+    toggleStatusTimer.current = window.setTimeout(
+      () => setToggleStatus((s) => (s === 'saved' ? 'idle' : s)),
+      1500,
+    );
   }
 
   async function save(retryPatch?: any) {
@@ -384,7 +396,11 @@ function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
       if (p) void supabase.storage.from('shop-images').remove([p]).catch(() => {});
     }
     onSaved();
-    setTimeout(() => setSaveStatus((s) => (s === 'saved' ? 'idle' : s)), 1500);
+    if (saveStatusTimer.current !== null) window.clearTimeout(saveStatusTimer.current);
+    saveStatusTimer.current = window.setTimeout(
+      () => setSaveStatus((s) => (s === 'saved' ? 'idle' : s)),
+      1500,
+    );
   }
 
   /* ── Image: crop → upload → delete old ─────────────────────── */
