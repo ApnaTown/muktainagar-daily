@@ -367,9 +367,9 @@ function StorageAuditSection() {
     if (selected.size === 0) return;
     setDeleting(true);
     const paths = Array.from(selected);
-    const { error } = await supabase.storage.from('shop-images').remove(paths);
+    const { error } = await removeShopImages(paths);
     if (error) {
-      toast.error('Delete failed: ' + error.message);
+      toast.error('Delete failed: ' + error);
     } else {
       toast.success(`Deleted ${paths.length} orphaned file${paths.length !== 1 ? 's' : ''}`);
       setOrphans((prev) => prev.filter((o) => !selected.has(o.name)));
