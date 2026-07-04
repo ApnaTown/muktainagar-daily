@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useT } from '@/i18n';
+import { isSafeHttpUrl } from '@/lib/utils';
 import { useBannersForPlacement } from '@/hooks/useBanners';
 import {
   markPopupSeen,
