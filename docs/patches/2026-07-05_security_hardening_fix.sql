@@ -46,31 +46,19 @@ ALTER TABLE public.banners
   CHECK (target_url IS NULL OR target_url ~* '^https?://');
 
 
--- ── 2. Scope translation_cache UPDATE policy ───────────────────────────────
--- The old policy allowed any client to overwrite any row. The public UPDATE
--- path is only supposed to bump hit_count / last_used_at on a hit, so restrict
--- WITH CHECK to preserve immutable fields (source_lang, target_lang, source_text,
--- translated) — an attacker cannot rewrite translations, only nudge counters.
+-- ── 2. Column-level lock on translation_cache UPDATE ───────────────────────
+-- The old "public bump translation cache" policy used USING(true)/WITH CHECK(true)
+-- and allowed any client to rewrite `translated`. Row-level policies in
+-- Postgres can't restrict *which* columns change, so we use column-level
+-- GRANTs instead: revoke wide UPDATE, then re-grant only `hit_count` and
+-- `last_used_at`. The existing RLS policy still governs row eligibility.
 --
 -- Rollback:
---   DROP POLICY "public bump translation cache" ON public.translation_cache;
---   CREATE POLICY "public bump translation cache" ON public.translation_cache
---     FOR UPDATE USING (true) WITH CHECK (true);
+--   REVOKE UPDATE (hit_count, last_used_at) ON public.translation_cache FROM anon, authenticated;
+--   GRANT UPDATE ON public.translation_cache TO anon, authenticated;
 
-DROP POLICY IF EXISTS "public bump translation cache" ON public.translation_cache;
-
-CREATE POLICY "public bump translation cache"
-ON public.translation_cache
-FOR UPDATE
-TO public
-USING (true)
-WITH CHECK (
-  -- Immutable identity: only counter/timestamp columns may change.
-  source_lang  = source_lang
-  AND target_lang = target_lang
-  AND source_text = source_text
-  AND translated  = translated
-);
+REVOKE UPDATE ON public.translation_cache FROM anon, authenticated;
+GRANT UPDATE (hit_count, last_used_at) ON public.translation_cache TO anon, authenticated;
 
 
 -- ── 3. Best-effort rate limits on public insert surfaces ───────────────────
