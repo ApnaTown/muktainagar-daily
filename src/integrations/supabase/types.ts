@@ -1272,6 +1272,13 @@ export type Database = {
         Args: { p_exclude_id?: string; p_name: string }
         Returns: string
       }
+      get_category_shop_counts: {
+        Args: never
+        Returns: {
+          category_id: string
+          shop_count: number
+        }[]
+      }
       get_shops_page: {
         Args: {
           p_area?: string
