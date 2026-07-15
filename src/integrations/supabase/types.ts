@@ -208,6 +208,45 @@ export type Database = {
           },
         ]
       }
+      mcp_endpoints: {
+        Row: {
+          auth_type: string
+          created_at: string
+          credential_ref: string | null
+          environment: string
+          id: string
+          is_enabled: boolean
+          name: string
+          notes: string | null
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          auth_type?: string
+          created_at?: string
+          credential_ref?: string | null
+          environment?: string
+          id?: string
+          is_enabled?: boolean
+          name: string
+          notes?: string | null
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          auth_type?: string
+          created_at?: string
+          credential_ref?: string | null
+          environment?: string
+          id?: string
+          is_enabled?: boolean
+          name?: string
+          notes?: string | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           birth_date: string | null
