@@ -32,6 +32,318 @@ export type Database = {
         }
         Relationships: []
       }
+      announcement_locations: {
+        Row: {
+          announcement_id: string
+          area_text: string | null
+          city_id: string
+          created_at: string
+          id: string
+          village_id: string | null
+        }
+        Insert: {
+          announcement_id: string
+          area_text?: string | null
+          city_id: string
+          created_at?: string
+          id?: string
+          village_id?: string | null
+        }
+        Update: {
+          announcement_id?: string
+          area_text?: string | null
+          city_id?: string
+          created_at?: string
+          id?: string
+          village_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_locations_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "authority_announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_locations_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_locations_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "geo_villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      authority_admin_grants: {
+        Row: {
+          can_edit: boolean
+          can_publish: boolean
+          city_id: string | null
+          created_at: string
+          department_id: string | null
+          district_id: string | null
+          id: string
+          is_active: boolean
+          user_id: string
+        }
+        Insert: {
+          can_edit?: boolean
+          can_publish?: boolean
+          city_id?: string | null
+          created_at?: string
+          department_id?: string | null
+          district_id?: string | null
+          id?: string
+          is_active?: boolean
+          user_id: string
+        }
+        Update: {
+          can_edit?: boolean
+          can_publish?: boolean
+          city_id?: string | null
+          created_at?: string
+          department_id?: string | null
+          district_id?: string | null
+          id?: string
+          is_active?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "authority_admin_grants_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "authority_admin_grants_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "authority_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "authority_admin_grants_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      authority_announcements: {
+        Row: {
+          category: string
+          city_id: string
+          created_at: string
+          created_by: string | null
+          department_id: string
+          description: string
+          description_mr: string | null
+          end_time: string | null
+          id: string
+          is_demo: boolean
+          media_urls: string[]
+          org_id: string
+          priority: string
+          published_at: string
+          start_time: string | null
+          status: string
+          title: string
+          title_mr: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          city_id: string
+          created_at?: string
+          created_by?: string | null
+          department_id: string
+          description: string
+          description_mr?: string | null
+          end_time?: string | null
+          id?: string
+          is_demo?: boolean
+          media_urls?: string[]
+          org_id: string
+          priority: string
+          published_at?: string
+          start_time?: string | null
+          status?: string
+          title: string
+          title_mr: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          city_id?: string
+          created_at?: string
+          created_by?: string | null
+          department_id?: string
+          description?: string
+          description_mr?: string | null
+          end_time?: string | null
+          id?: string
+          is_demo?: boolean
+          media_urls?: string[]
+          org_id?: string
+          priority?: string
+          published_at?: string
+          start_time?: string | null
+          status?: string
+          title?: string
+          title_mr?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "authority_announcements_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "authority_announcements_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "authority_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "authority_announcements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "authority_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      authority_departments: {
+        Row: {
+          color_theme: string
+          created_at: string
+          icon: string
+          id: string
+          is_active: boolean
+          name: string
+          name_mr: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          color_theme?: string
+          created_at?: string
+          icon: string
+          id?: string
+          is_active?: boolean
+          name: string
+          name_mr: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          color_theme?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_mr?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      authority_organizations: {
+        Row: {
+          city_id: string
+          created_at: string
+          department_ids: string[]
+          district_id: string | null
+          email: string | null
+          emergency_phone: string | null
+          helpline_phone: string
+          id: string
+          is_active: boolean
+          is_demo: boolean
+          is_verified: boolean
+          key_contacts: Json | null
+          maps_url: string | null
+          name: string
+          name_mr: string
+          office_address: string | null
+          updated_at: string
+          visiting_hours: string | null
+          whatsapp_number: string | null
+        }
+        Insert: {
+          city_id: string
+          created_at?: string
+          department_ids?: string[]
+          district_id?: string | null
+          email?: string | null
+          emergency_phone?: string | null
+          helpline_phone: string
+          id?: string
+          is_active?: boolean
+          is_demo?: boolean
+          is_verified?: boolean
+          key_contacts?: Json | null
+          maps_url?: string | null
+          name: string
+          name_mr: string
+          office_address?: string | null
+          updated_at?: string
+          visiting_hours?: string | null
+          whatsapp_number?: string | null
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          department_ids?: string[]
+          district_id?: string | null
+          email?: string | null
+          emergency_phone?: string | null
+          helpline_phone?: string
+          id?: string
+          is_active?: boolean
+          is_demo?: boolean
+          is_verified?: boolean
+          key_contacts?: Json | null
+          maps_url?: string | null
+          name?: string
+          name_mr?: string
+          office_address?: string | null
+          updated_at?: string
+          visiting_hours?: string | null
+          whatsapp_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "authority_organizations_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "authority_organizations_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       banners: {
         Row: {
           click_count: number
@@ -45,6 +357,9 @@ export type Database = {
           popup_delay_seconds: number
           sort_order: number
           start_date: string | null
+          target_city_id: string | null
+          target_district_id: string | null
+          target_level: string
           target_url: string
           title: string
           updated_at: string
@@ -62,6 +377,9 @@ export type Database = {
           popup_delay_seconds?: number
           sort_order?: number
           start_date?: string | null
+          target_city_id?: string | null
+          target_district_id?: string | null
+          target_level?: string
           target_url: string
           title: string
           updated_at?: string
@@ -79,16 +397,35 @@ export type Database = {
           popup_delay_seconds?: number
           sort_order?: number
           start_date?: string | null
+          target_city_id?: string | null
+          target_district_id?: string | null
+          target_level?: string
           target_url?: string
           title?: string
           updated_at?: string
           view_count?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "banners_target_city_id_fkey"
+            columns: ["target_city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "banners_target_district_id_fkey"
+            columns: ["target_district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bus_stand_info: {
         Row: {
           address: string | null
+          city_id: string | null
           id: number
           maps_url: string | null
           notes: string | null
@@ -97,6 +434,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          city_id?: string | null
           id?: number
           maps_url?: string | null
           notes?: string | null
@@ -105,16 +443,26 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          city_id?: string | null
           id?: number
           maps_url?: string | null
           notes?: string | null
           phone?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "bus_stand_info_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: true
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bus_timetable: {
         Row: {
+          city_id: string | null
           created_at: string
           departure_times: string[]
           destination: string
@@ -126,6 +474,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          city_id?: string | null
           created_at?: string
           departure_times?: string[]
           destination: string
@@ -137,6 +486,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          city_id?: string | null
           created_at?: string
           departure_times?: string[]
           destination?: string
@@ -147,7 +497,15 @@ export type Database = {
           sort_order?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "bus_timetable_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       categories: {
         Row: {
@@ -215,6 +573,206 @@ export type Database = {
           },
         ]
       }
+      geo_cities: {
+        Row: {
+          created_at: string
+          district_id: string
+          id: string
+          is_active: boolean
+          latitude: number | null
+          longitude: number | null
+          name: string
+          name_mr: string | null
+          slug: string
+          sort_order: number
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          district_id: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          name_mr?: string | null
+          slug: string
+          sort_order?: number
+          type?: string
+        }
+        Update: {
+          created_at?: string
+          district_id?: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          name_mr?: string | null
+          slug?: string
+          sort_order?: number
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_cities_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      geo_countries: {
+        Row: {
+          code: string
+          created_at: string
+          is_active: boolean
+          name: string
+          name_mr: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          is_active?: boolean
+          name: string
+          name_mr?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          is_active?: boolean
+          name?: string
+          name_mr?: string | null
+        }
+        Relationships: []
+      }
+      geo_districts: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          name_mr: string | null
+          slug: string
+          state_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          name_mr?: string | null
+          slug: string
+          state_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_mr?: string | null
+          slug?: string
+          state_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_districts_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "geo_states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      geo_states: {
+        Row: {
+          code: string
+          country_code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          name_mr: string | null
+        }
+        Insert: {
+          code: string
+          country_code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          name_mr?: string | null
+        }
+        Update: {
+          code?: string
+          country_code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_mr?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_states_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "geo_countries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      geo_villages: {
+        Row: {
+          city_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          latitude: number | null
+          longitude: number | null
+          name: string
+          name_mr: string | null
+          pincode: string | null
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          city_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          name_mr?: string | null
+          pincode?: string | null
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          name_mr?: string | null
+          pincode?: string | null
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_villages_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mcp_endpoints: {
         Row: {
           auth_type: string
@@ -254,48 +812,305 @@ export type Database = {
         }
         Relationships: []
       }
+      mess_daily_menus: {
+        Row: {
+          created_at: string
+          dinner_text: string | null
+          id: string
+          lunch_text: string | null
+          menu_date: string
+          photo_url: string | null
+          shop_id: string
+          special_tag: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          dinner_text?: string | null
+          id?: string
+          lunch_text?: string | null
+          menu_date?: string
+          photo_url?: string | null
+          shop_id: string
+          special_tag?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          dinner_text?: string | null
+          id?: string
+          lunch_text?: string | null
+          menu_date?: string
+          photo_url?: string | null
+          shop_id?: string
+          special_tag?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mess_daily_menus_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mess_daily_menus_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_list_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mess_daily_menus_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_search_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mess_daily_menus_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mess_profiles: {
+        Row: {
+          created_at: string
+          dinner_timing: string | null
+          lunch_timing: string | null
+          mess_type: string
+          monthly_rate: number | null
+          shop_id: string
+          single_thali_rate: number | null
+          sunday_feast: boolean
+          tiffin_delivery: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          dinner_timing?: string | null
+          lunch_timing?: string | null
+          mess_type?: string
+          monthly_rate?: number | null
+          shop_id: string
+          single_thali_rate?: number | null
+          sunday_feast?: boolean
+          tiffin_delivery?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          dinner_timing?: string | null
+          lunch_timing?: string | null
+          mess_type?: string
+          monthly_rate?: number | null
+          shop_id?: string
+          single_thali_rate?: number | null
+          sunday_feast?: boolean
+          tiffin_delivery?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mess_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mess_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops_list_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mess_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops_search_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mess_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pg_profiles: {
+        Row: {
+          amenities: string[]
+          available_beds: number
+          created_at: string
+          deposit_amount: number
+          food_included: boolean
+          gate_closing_time: string | null
+          gender: string
+          notice_period_days: number
+          occupancy_target: string
+          sharing_rates: Json
+          shop_id: string
+          total_beds: number
+          updated_at: string
+          vacancies_updated_at: string
+        }
+        Insert: {
+          amenities?: string[]
+          available_beds?: number
+          created_at?: string
+          deposit_amount?: number
+          food_included?: boolean
+          gate_closing_time?: string | null
+          gender?: string
+          notice_period_days?: number
+          occupancy_target?: string
+          sharing_rates?: Json
+          shop_id: string
+          total_beds?: number
+          updated_at?: string
+          vacancies_updated_at?: string
+        }
+        Update: {
+          amenities?: string[]
+          available_beds?: number
+          created_at?: string
+          deposit_amount?: number
+          food_included?: boolean
+          gate_closing_time?: string | null
+          gender?: string
+          notice_period_days?: number
+          occupancy_target?: string
+          sharing_rates?: Json
+          shop_id?: string
+          total_beds?: number
+          updated_at?: string
+          vacancies_updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pg_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pg_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops_list_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pg_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops_search_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pg_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "shops_with_claim"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           birth_date: string | null
+          city_id: string | null
           created_at: string
+          district_id: string | null
           full_name: string | null
           full_name_changed_at: string | null
           gender: string | null
           id: string
           locale: string
           phone: string | null
+          state_id: string | null
           updated_at: string
+          village_id: string | null
         }
         Insert: {
           birth_date?: string | null
+          city_id?: string | null
           created_at?: string
+          district_id?: string | null
           full_name?: string | null
           full_name_changed_at?: string | null
           gender?: string | null
           id: string
           locale?: string
           phone?: string | null
+          state_id?: string | null
           updated_at?: string
+          village_id?: string | null
         }
         Update: {
           birth_date?: string | null
+          city_id?: string | null
           created_at?: string
+          district_id?: string | null
           full_name?: string | null
           full_name_changed_at?: string | null
           gender?: string | null
           id?: string
           locale?: string
           phone?: string | null
+          state_id?: string | null
           updated_at?: string
+          village_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "geo_states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "geo_villages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       schools: {
         Row: {
           address: string | null
+          address_mr: string | null
           area: string | null
+          city_id: string | null
           created_at: string
           description: string | null
+          district_id: string | null
           email: string | null
           id: string
           image_url: string | null
@@ -306,16 +1121,22 @@ export type Database = {
           name: string
           name_mr: string | null
           phone: string | null
+          photos: string[]
           school_type: string
+          state_id: string | null
           sub_area: string | null
           updated_at: string
+          village_id: string | null
           website: string | null
         }
         Insert: {
           address?: string | null
+          address_mr?: string | null
           area?: string | null
+          city_id?: string | null
           created_at?: string
           description?: string | null
+          district_id?: string | null
           email?: string | null
           id?: string
           image_url?: string | null
@@ -326,16 +1147,22 @@ export type Database = {
           name: string
           name_mr?: string | null
           phone?: string | null
+          photos?: string[]
           school_type?: string
+          state_id?: string | null
           sub_area?: string | null
           updated_at?: string
+          village_id?: string | null
           website?: string | null
         }
         Update: {
           address?: string | null
+          address_mr?: string | null
           area?: string | null
+          city_id?: string | null
           created_at?: string
           description?: string | null
+          district_id?: string | null
           email?: string | null
           id?: string
           image_url?: string | null
@@ -346,12 +1173,44 @@ export type Database = {
           name?: string
           name_mr?: string | null
           phone?: string | null
+          photos?: string[]
           school_type?: string
+          state_id?: string | null
           sub_area?: string | null
           updated_at?: string
+          village_id?: string | null
           website?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "schools_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schools_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schools_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "geo_states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schools_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "geo_villages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shop_bookmarks: {
         Row: {
@@ -693,23 +1552,30 @@ export type Database = {
           amenities: string[]
           area: string | null
           category_text: string | null
+          city_id: string | null
           closing_time: string | null
           created_at: string
           description: string | null
+          district_id: string | null
+          entity_type: string
           id: string
           image_url: string | null
           keywords: string | null
           latitude: number | null
           longitude: number | null
           maps_link: string | null
+          meta: Json
           name: string
           opening_time: string | null
           phone: string
+          photos: string[]
+          state_id: string | null
           status: string
           sub_area: string | null
           submitter_name: string | null
           submitter_user_id: string | null
           updated_at: string
+          village_id: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -718,23 +1584,30 @@ export type Database = {
           amenities?: string[]
           area?: string | null
           category_text?: string | null
+          city_id?: string | null
           closing_time?: string | null
           created_at?: string
           description?: string | null
+          district_id?: string | null
+          entity_type?: string
           id?: string
           image_url?: string | null
           keywords?: string | null
           latitude?: number | null
           longitude?: number | null
           maps_link?: string | null
+          meta?: Json
           name: string
           opening_time?: string | null
           phone: string
+          photos?: string[]
+          state_id?: string | null
           status?: string
           sub_area?: string | null
           submitter_name?: string | null
           submitter_user_id?: string | null
           updated_at?: string
+          village_id?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -743,26 +1616,62 @@ export type Database = {
           amenities?: string[]
           area?: string | null
           category_text?: string | null
+          city_id?: string | null
           closing_time?: string | null
           created_at?: string
           description?: string | null
+          district_id?: string | null
+          entity_type?: string
           id?: string
           image_url?: string | null
           keywords?: string | null
           latitude?: number | null
           longitude?: number | null
           maps_link?: string | null
+          meta?: Json
           name?: string
           opening_time?: string | null
           phone?: string
+          photos?: string[]
+          state_id?: string | null
           status?: string
           sub_area?: string | null
           submitter_name?: string | null
           submitter_user_id?: string | null
           updated_at?: string
+          village_id?: string | null
           whatsapp?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "shop_requests_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_requests_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_requests_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "geo_states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_requests_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "geo_villages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shop_review_helpful: {
         Row: {
@@ -926,9 +1835,11 @@ export type Database = {
           amenities: string[]
           area: string | null
           category_id: string | null
+          city_id: string | null
           closing_time: string | null
           created_at: string
           description: string | null
+          district_id: string | null
           id: string
           image_url: string | null
           is_active: boolean
@@ -940,9 +1851,12 @@ export type Database = {
           name: string
           opening_time: string | null
           phone: string | null
+          photos: string[]
           slug: string | null
+          state_id: string | null
           sub_area: string | null
           updated_at: string
+          village_id: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -950,9 +1864,11 @@ export type Database = {
           amenities?: string[]
           area?: string | null
           category_id?: string | null
+          city_id?: string | null
           closing_time?: string | null
           created_at?: string
           description?: string | null
+          district_id?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
@@ -964,9 +1880,12 @@ export type Database = {
           name: string
           opening_time?: string | null
           phone?: string | null
+          photos?: string[]
           slug?: string | null
+          state_id?: string | null
           sub_area?: string | null
           updated_at?: string
+          village_id?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -974,9 +1893,11 @@ export type Database = {
           amenities?: string[]
           area?: string | null
           category_id?: string | null
+          city_id?: string | null
           closing_time?: string | null
           created_at?: string
           description?: string | null
+          district_id?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
@@ -988,9 +1909,12 @@ export type Database = {
           name?: string
           opening_time?: string | null
           phone?: string | null
+          photos?: string[]
           slug?: string | null
+          state_id?: string | null
           sub_area?: string | null
           updated_at?: string
+          village_id?: string | null
           whatsapp?: string | null
         }
         Relationships: [
@@ -1007,6 +1931,34 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "category_shop_counts"
             referencedColumns: ["category_id"]
+          },
+          {
+            foreignKeyName: "shops_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shops_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shops_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "geo_states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shops_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "geo_villages"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1262,9 +2214,11 @@ export type Database = {
           amenities: string[] | null
           area: string | null
           category_id: string | null
+          city_id: string | null
           closing_time: string | null
           created_at: string | null
           description: string | null
+          district_id: string | null
           id: string | null
           image_url: string | null
           is_active: boolean | null
@@ -1278,8 +2232,10 @@ export type Database = {
           opening_time: string | null
           phone: string | null
           slug: string | null
+          state_id: string | null
           sub_area: string | null
           updated_at: string | null
+          village_id: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -1287,9 +2243,11 @@ export type Database = {
           amenities?: string[] | null
           area?: string | null
           category_id?: string | null
+          city_id?: string | null
           closing_time?: string | null
           created_at?: string | null
           description?: string | null
+          district_id?: string | null
           id?: string | null
           image_url?: string | null
           is_active?: boolean | null
@@ -1303,8 +2261,10 @@ export type Database = {
           opening_time?: string | null
           phone?: string | null
           slug?: string | null
+          state_id?: string | null
           sub_area?: string | null
           updated_at?: string | null
+          village_id?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -1312,9 +2272,11 @@ export type Database = {
           amenities?: string[] | null
           area?: string | null
           category_id?: string | null
+          city_id?: string | null
           closing_time?: string | null
           created_at?: string | null
           description?: string | null
+          district_id?: string | null
           id?: string | null
           image_url?: string | null
           is_active?: boolean | null
@@ -1328,8 +2290,10 @@ export type Database = {
           opening_time?: string | null
           phone?: string | null
           slug?: string | null
+          state_id?: string | null
           sub_area?: string | null
           updated_at?: string | null
+          village_id?: string | null
           whatsapp?: string | null
         }
         Relationships: [
@@ -1347,6 +2311,34 @@ export type Database = {
             referencedRelation: "category_shop_counts"
             referencedColumns: ["category_id"]
           },
+          {
+            foreignKeyName: "shops_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shops_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: false
+            referencedRelation: "geo_districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shops_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "geo_states"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shops_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "geo_villages"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -1355,6 +2347,10 @@ export type Database = {
       assign_shop_owner: {
         Args: { _shop_id: string; _user_id: string }
         Returns: undefined
+      }
+      check_authority_admin_access: {
+        Args: { _city_id: string; _department_id: string; _user_id: string }
+        Returns: boolean
       }
       generate_shop_slug: {
         Args: { p_exclude_id?: string; p_name: string }
@@ -1379,31 +2375,59 @@ export type Database = {
           d5: number
         }[]
       }
-      get_shops_page: {
-        Args: {
-          p_area?: string
-          p_category?: string
-          p_limit?: number
-          p_offset?: number
-          p_search?: string
-        }
-        Returns: {
-          address: string
-          area: string
-          category_id: string
-          closing_time: string
-          id: string
-          image_url: string
-          is_claimed: boolean
-          is_open: boolean
-          is_verified: boolean
-          name: string
-          opening_time: string
-          slug: string
-          sub_area: string
-          total_count: number
-        }[]
-      }
+      get_shops_page:
+        | {
+            Args: {
+              p_area?: string
+              p_category?: string
+              p_limit?: number
+              p_offset?: number
+              p_search?: string
+            }
+            Returns: {
+              address: string
+              area: string
+              category_id: string
+              closing_time: string
+              id: string
+              image_url: string
+              is_claimed: boolean
+              is_open: boolean
+              is_verified: boolean
+              name: string
+              opening_time: string
+              slug: string
+              sub_area: string
+              total_count: number
+            }[]
+          }
+        | {
+            Args: {
+              p_area?: string
+              p_category?: string
+              p_city_id?: string
+              p_limit?: number
+              p_offset?: number
+              p_search?: string
+              p_village_id?: string
+            }
+            Returns: {
+              address: string
+              area: string
+              category_id: string
+              closing_time: string
+              id: string
+              image_url: string
+              is_claimed: boolean
+              is_open: boolean
+              is_verified: boolean
+              name: string
+              opening_time: string
+              slug: string
+              sub_area: string
+              total_count: number
+            }[]
+          }
       get_trending_shops: {
         Args: { lim?: number }
         Returns: {
@@ -1433,6 +2457,10 @@ export type Database = {
       increment_banner_click: { Args: { _id: string }; Returns: undefined }
       increment_banner_view: { Args: { _id: string }; Returns: undefined }
       is_shop_owner: {
+        Args: { _shop_id: string; _user_id: string }
+        Returns: boolean
+      }
+      owns_shop: {
         Args: { _shop_id: string; _user_id: string }
         Returns: boolean
       }
@@ -1488,12 +2516,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1517,11 +2545,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1542,11 +2570,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1567,11 +2595,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1584,11 +2612,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
