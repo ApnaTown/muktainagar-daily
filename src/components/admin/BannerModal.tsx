@@ -82,7 +82,7 @@ export function BannerModal({ banner, onClose, onSaved }: Props) {
         close_enable_seconds: placement === 'popup' ? closeEnable : 0,
         start_date: startDate || null,
         end_date: endDate || null,
-        target_level: targetCityId ? 'city' : 'global',
+        target_level: (targetCityId ? 'city' : 'global') as 'city' | 'global',
         target_city_id: targetCityId || null,
       };
       if (isEdit && banner) {
