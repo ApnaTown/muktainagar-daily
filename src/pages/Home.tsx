@@ -132,7 +132,7 @@ export default function Home() {
     staleTime: 60_000,
   });
 
-  const openNowCount = useMemo(() => shops.filter((s) => isShopOpen(s)).length, [shops]);
+  const openNowCount = useMemo(() => shops.filter((s: any) => isShopOpen(s)).length, [shops]);
   const verifiedCount = useMemo(() => shops.filter((s: any) => s.is_verified).length, [shops]);
 
   // Marathi overlays power bilingual + typo-tolerant search.
@@ -465,7 +465,7 @@ export default function Home() {
       <BannerPopup />
       <PageSeo
         title={getPageTitle(t('common.businessDirectory', { defaultValue: 'Local Business Directory' }))}
-        description={branding.metaDescription}
+        description={branding.tagline}
         path={`/${currentCity.slug}`}
         jsonLd={[
           {

@@ -36,7 +36,7 @@ export default function MyShop() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const { t } = useT();
+  const { t, locale } = useT();
 
   // Load shops the user owns
   const { data: ownedShops, isLoading } = useQuery({
