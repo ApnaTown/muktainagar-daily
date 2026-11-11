@@ -324,7 +324,7 @@ export async function askTownAssistant(
     return runLocalClientFallback(params);
   }
 
-  const aiEnabled = import.meta.env.VITE_ENABLE_TOWN_ASSISTANT_AI === 'true';
+  const aiEnabled = import.meta.env.VITE_ENABLE_TOWN_ASSISTANT_AI !== 'false';
 
   if (aiEnabled && !edgeFunctionUnavailable) {
     try {
