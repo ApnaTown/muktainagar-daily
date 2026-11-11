@@ -16,8 +16,11 @@ export interface RequestRow {
   phone: string;
   whatsapp: string | null;
   address: string | null;
-  description?: string | null;
   area: string | null;
+  sub_area?: string | null;
+  description?: string | null;
+  city_id?: string | null;
+  village_id?: string | null;
   category_text: string | null;
   opening_time: string | null;
   closing_time: string | null;
