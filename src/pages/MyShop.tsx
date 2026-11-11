@@ -382,7 +382,7 @@ function RequestRow({ req }: { req: any }) {
 
 /* ─── Editor ──────────────────────────────────────────────────────── */
 function ShopEditor({ shop, onSaved }: { shop: any; onSaved: () => void }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { currentCity } = useCity();
   const initialCategoryIds = useMemo(
     () =>
