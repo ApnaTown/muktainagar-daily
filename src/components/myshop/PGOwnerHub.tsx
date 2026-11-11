@@ -1062,12 +1062,10 @@ export function PGOwnerHub({ shop, onSaved }: PGOwnerHubProps) {
                 📸 {locale === 'mr' ? 'खोल्या आणि परिसराचे फोटो (Hostel Photos)' : 'Hostel & Room Photos'}
               </label>
               <MultiImageCropPicker
-                images={photos}
-                onImagesChange={setPhotos}
-                onUploadImage={handleUploadPhoto}
-                maxImages={6}
-                aspectRatio={16 / 9}
-                entityName={shop.name || 'pg'}
+                photos={photos}
+                onChange={setPhotos}
+                onUploadFile={(blob) => handleUploadPhoto(blob)}
+                maxPhotos={6}
               />
             </div>
 
