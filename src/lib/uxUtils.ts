@@ -26,7 +26,7 @@ const VIBRATION_OK =
 export function haptic(kind: 'tap' | 'press' | 'success' | 'light' = 'tap'): void {
   if (!VIBRATION_OK) return;
   try {
-    if (kind === 'tap') navigator.vibrate(6);
+    if (kind === 'tap' || kind === 'light') navigator.vibrate(6);
     else if (kind === 'press') navigator.vibrate(10);
     else navigator.vibrate([10, 40, 10]);
   } catch {
