@@ -38,6 +38,8 @@ export const PRESET_AMENITIES = [
 interface Props {
   value: string[];
   onChange: (next: string[]) => void;
+  /** Optional context hint; currently unused (shared amenity list). */
+  category?: 'mess' | 'pg' | 'business';
 }
 
 export function AmenitiesPicker({ value, onChange }: Props) {

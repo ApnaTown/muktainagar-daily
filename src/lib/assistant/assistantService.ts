@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { fetchMessesForCity, fetchPGsForCity } from '@/lib/living/livingService';
+import type { MessProfile, PGProfile } from '@/lib/living/livingTypes';
 import { schoolsRepo } from '@/lib/repos/schoolsRepo';
 
 export type EntityType = 'mess' | 'pg' | 'shop' | 'bus' | 'school';
@@ -115,8 +116,15 @@ export async function runLocalClientFallback(
     shopQuery,
   ]);
 
-  const messes = messesRes.status === 'fulfilled' ? messesRes.value : [];
-  const pgs = pgsRes.status === 'fulfilled' ? pgsRes.value : [];
+  const messes = (messesRes.status === 'fulfilled' ? messesRes.value : []).map((m) => ({
+    shop: m,
+    profile: (m.mess_profile ?? {}) as Partial<MessProfile>,
+    latestMenu: m.today_menu ?? m.latest_menu,
+  }));
+  const pgs = (pgsRes.status === 'fulfilled' ? pgsRes.value : []).map((p) => ({
+    shop: p,
+    profile: (p.pg_profile ?? {}) as Partial<PGProfile>,
+  }));
   const schools = schoolsRes.status === 'fulfilled' ? schoolsRes.value : [];
   const buses: BusRow[] =
     busesRes.status === 'fulfilled' && Array.isArray(busesRes.value.data)
@@ -124,7 +132,7 @@ export async function runLocalClientFallback(
       : [];
   const rawShops: ShopRow[] =
     shopsRes.status === 'fulfilled' && Array.isArray(shopsRes.value.data)
-      ? (shopsRes.value.data as ShopRow[])
+      ? (shopsRes.value.data as unknown as ShopRow[])
       : [];
 
   const shops = villageId
@@ -191,8 +199,8 @@ export async function runLocalClientFallback(
     const wantsBoys = /\b(boy|boys|male|mulanchya)\b|मुलां/i.test(q);
     const wantsGirls = /\b(girl|girls|female|ladies|mulinchya)\b|मुलीं/i.test(q);
     const filteredPgs = pgs.filter((p) => {
-      if (wantsBoys) return p.profile.gender === 'boys' || p.profile.gender === 'coed';
-      if (wantsGirls) return p.profile.gender === 'girls' || p.profile.gender === 'coed';
+      if (wantsBoys) return p.profile.gender === 'boys' || p.profile.gender === 'both';
+      if (wantsGirls) return p.profile.gender === 'girls' || p.profile.gender === 'both';
       return true;
     });
     const sortedPgs = [...(filteredPgs.length ? filteredPgs : pgs)].sort(
@@ -324,7 +332,7 @@ export async function askTownAssistant(
     return runLocalClientFallback(params);
   }
 
-  const aiEnabled = import.meta.env.VITE_ENABLE_TOWN_ASSISTANT_AI === 'true';
+  const aiEnabled = import.meta.env.VITE_ENABLE_TOWN_ASSISTANT_AI !== 'false';
 
   if (aiEnabled && !edgeFunctionUnavailable) {
     try {

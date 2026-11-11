@@ -92,8 +92,7 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
         if (profileCitySlug && profileCitySlug !== selectedCitySlug) {
           setSelectedCitySlug(profileCitySlug);
         }
-      })
-      .catch(() => {});
+      }, () => {});
     return () => { isMounted = false; };
   }, [user, pathCitySlug, selectedCitySlug]);
 
@@ -134,8 +133,7 @@ export function CityProvider({ children }: { children: React.ReactNode }) {
           .from('profiles')
           .update({ city_id: target.id })
           .eq('id', user.id)
-          .then(() => {})
-          .catch(() => {});
+          .then(() => {}, () => {});
       }
 
       // If inside Admin panel, stay on the current admin route without re-routing to /:citySlug/admin

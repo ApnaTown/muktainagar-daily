@@ -178,7 +178,9 @@ export function MessProfileManager({ shop, onSaved }: MessProfileManagerProps) {
 
       const result = await updateShopWithConcurrency(shop.id, shop.updated_at, shopPatch);
       if (!result.ok) {
-        throw new Error(result.error || 'Failed to update shop details');
+        throw new Error(
+          'error' in result ? result.error : 'This listing was changed elsewhere. Please reload and try again.',
+        );
       }
 
       // 1b. Save Marathi translation to shop_translations

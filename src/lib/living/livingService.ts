@@ -90,7 +90,7 @@ export async function fetchMessBySlugOrId(
         menu_items: menuItems,
         today_menu: todayMenu,
         latest_menu: latestMenu,
-      };
+      } as MessWithDetails;
     }
   } catch (err) {
     console.warn('[fetchMessBySlugOrId] Query error, falling back to demo data:', err);
@@ -137,7 +137,7 @@ export async function fetchPGBySlugOrId(
       return {
         ...shop,
         pg_profile: (profile as PGProfile) || null,
-      };
+      } as PGWithDetails;
     }
   } catch (err) {
     console.warn('[fetchPGBySlugOrId] Query error, falling back to demo data:', err);

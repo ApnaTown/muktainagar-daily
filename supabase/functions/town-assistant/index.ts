@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { GoogleGenAI, Type } from "npm:@google/genai";
+import { generateChatCompletion } from "npm:@lovable.dev/ai-gateway";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -337,8 +337,7 @@ Deno.serve(async (req) => {
     const buses = busesRes.data || [];
     const schools = schoolsRes.data || [];
 
-    const geminiKey = Deno.env.get("GEMINI_API_KEY");
-    if (!geminiKey) {
+    if (!Deno.env.get("LOVABLE_API_KEY")) {
       const fallback = buildLocalFallbackResponse(query, locationLabel, {
         messes,
         pgs,
@@ -351,9 +350,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Call Google Gemini API with structured JSON schema
-    const ai = new GoogleGenAI({ apiKey: geminiKey });
-
     const compactContext = {
       location: locationLabel,
       currentTimeIST: getCurrentISTFormatted(),
@@ -364,68 +360,68 @@ Deno.serve(async (req) => {
       shops: shops.slice(0, 25),
     };
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: `User location: ${locationLabel}\nUser question: "${query}"\n\nLive Database Records:\n${JSON.stringify(compactContext)}`,
-      config: {
-        systemInstruction:
-          "You are ApnaLocal Sahayak, a helpful, concise hyper-local town assistant for citizens and students in Maharashtra, India. " +
-          "ONLY cite places, prices, menus, bus times, and entity IDs present in the supplied JSON database records. Never invent places or prices. " +
-          "Detect the user's query language: reply in Marathi (Devanagari) if asked in Marathi, or natural English/Hinglish matching the user's style. " +
-          "Prioritize cheapest thali rates for affordable meal queries, today's special_tag/lunch_text/dinner_text for special food queries, and upcoming departures after currentTimeIST for bus queries.",
-        responseMimeType: "application/json",
-        responseJsonSchema: {
-          type: Type.OBJECT,
-          properties: {
-            replyText: {
-              type: Type.STRING,
-              description: "Concise natural response in the user's language summarizing the findings.",
+    const S = "string";
+    const schema = {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        replyText: { type: S },
+        detectedLanguage: { type: S, enum: ["en", "mr", "hinglish"] },
+        recommendations: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              entityType: { type: S, enum: ["mess", "pg", "shop", "bus", "school"] },
+              id: { type: S },
+              title: { type: S },
+              highlightBadge: { type: S },
+              reason: { type: S },
             },
-            detectedLanguage: {
-              type: Type.STRING,
-              description: "One of: en, mr, hinglish",
-            },
-            recommendations: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  entityType: {
-                    type: Type.STRING,
-                    description: "One of: mess, pg, shop, bus, school",
-                  },
-                  id: {
-                    type: Type.STRING,
-                    description: "Exact UUID from the supplied database records.",
-                  },
-                  title: {
-                    type: Type.STRING,
-                    description: "Display name of the shop, mess, PG, bus route, or school.",
-                  },
-                  highlightBadge: {
-                    type: Type.STRING,
-                    description: "Short badge e.g. '₹60 Thali', 'Special: Puran Poli', 'Next: 14:30', '3 Beds Open'.",
-                  },
-                  reason: {
-                    type: Type.STRING,
-                    description: "1-line reason grounded strictly in the DB record.",
-                  },
-                },
-                required: ["entityType", "id", "title", "highlightBadge", "reason"],
-              },
-            },
-            followUpSuggestions: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description: "2 to 3 short follow-up prompt chips in the same language.",
-            },
+            required: ["entityType", "id", "title", "highlightBadge", "reason"],
           },
-          required: ["replyText", "detectedLanguage", "recommendations", "followUpSuggestions"],
         },
+        followUpSuggestions: { type: "array", items: { type: S } },
       },
-    });
+      required: ["replyText", "detectedLanguage", "recommendations", "followUpSuggestions"],
+    };
 
-    const parsed = JSON.parse(response.text || "{}");
+    let response;
+    try {
+      response = await generateChatCompletion({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are ApnaLocal Sahayak, a helpful, concise hyper-local town assistant for citizens and students in Maharashtra, India. " +
+              "ONLY cite places, prices, menus, bus times, and entity IDs present in the supplied JSON database records. Never invent places or prices. " +
+              "Reply in Marathi (Devanagari) if asked in Marathi, otherwise natural English/Hinglish matching the user's style. " +
+              "Prioritize cheapest thali rates for affordable meal queries, today's special_tag/lunch_text/dinner_text for special food queries, and upcoming departures after currentTimeIST for bus queries. " +
+              "Return up to 5 recommendations with exact ids and 2-3 short follow-up suggestions in the user's language.",
+          },
+          {
+            role: "user",
+            content: `User location: ${locationLabel}\nUser question: "${query}"\n\nLive Database Records:\n${JSON.stringify(compactContext)}`,
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: { name: "assistant_reply", strict: true, schema },
+        },
+      });
+    } catch (aiErr) {
+      console.error("[town-assistant] AI call failed, using fallback:", aiErr);
+      const fallback = buildLocalFallbackResponse(query, locationLabel, { messes, pgs, shops, buses, schools });
+      return new Response(JSON.stringify(fallback), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const content = response.choices?.[0]?.message?.content;
+    const text = typeof content === "string" ? content : "{}";
+    const parsed = JSON.parse(text);
 
     // Hydrate slugs/areas and drop any hallucinated IDs not in DB
     const validIds = new Set([

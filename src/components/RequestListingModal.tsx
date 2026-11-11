@@ -65,7 +65,7 @@ export const requestListingSchema = z
     submitter_name: optTrim(80),
     latitude: latLngSchema,
     longitude: latLngSchema,
-    truthConfirmed: z.literal(true, { errorMap: () => ({ message: 'Please confirm the information is accurate' }) }),
+    truthConfirmed: z.literal(true, { message: 'Please confirm the information is accurate' }),
   })
   .superRefine((data, ctx) => {
     if (data.opening_time && data.closing_time) {

@@ -198,7 +198,7 @@ export default function BusTimetable() {
   // on every successful fetch.
   const cachedRowsPayload = useMemo(() => readBusCache<Row[]>('rows'), []);
   const cachedStandPayload = useMemo(() =>
-    readBusCache<{ phone: string | null; address: string | null; maps_url: string | null } | null>('stand'),
+    readBusCache<{ phone: string | null; address: string | null; maps_url: string | null; notes?: string | null } | null>('stand'),
   []);
   const [cachedAt, setCachedAt] = useState<number | null>(cachedRowsPayload?.at ?? null);
 
@@ -295,7 +295,7 @@ export default function BusTimetable() {
     try {
       return JSON.parse(standInfo.notes) as { verified_date?: string; enquiry_phone?: string };
     } catch {
-      return { verified_date: standInfo.notes };
+      return { verified_date: standInfo.notes } as { verified_date?: string; enquiry_phone?: string };
     }
   }, [standInfo?.notes]);
 

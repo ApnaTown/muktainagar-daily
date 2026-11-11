@@ -9,7 +9,6 @@ import { PageSeo } from '@/components/seo/PageSeo';
 import { EntityCard, type EntityAction } from '@/components/shared/EntityCard';
 import { schoolsRepo, type SchoolRow, type SchoolType } from '@/lib/repos/schoolsRepo';
 import {
-  SCHOOL_TYPE_LABEL,
   SCHOOL_TYPE_CONFIG,
   SCHOOL_MEDIUM_CONFIG,
   parseSchoolDescription,

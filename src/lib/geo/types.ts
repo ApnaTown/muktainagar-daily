@@ -23,6 +23,7 @@ export interface GeoDistrict {
 export interface GeoCity {
   id: string;
   district_id: string;
+  state_id?: string | null;
   slug: string;           // 'muktainagar', 'bhusawal', 'varangaon'
   name: string;           // 'Muktainagar'
   name_mr: string | null; // 'मुक्ताईनगर'
