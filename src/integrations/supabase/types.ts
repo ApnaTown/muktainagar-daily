@@ -351,6 +351,8 @@ export type Database = {
           created_at: string
           end_date: string | null
           id: string
+          image_broken_at: string | null
+          image_checked_at: string | null
           image_url: string
           is_active: boolean
           placement: string
@@ -371,6 +373,8 @@ export type Database = {
           created_at?: string
           end_date?: string | null
           id?: string
+          image_broken_at?: string | null
+          image_checked_at?: string | null
           image_url: string
           is_active?: boolean
           placement: string
@@ -391,6 +395,8 @@ export type Database = {
           created_at?: string
           end_date?: string | null
           id?: string
+          image_broken_at?: string | null
+          image_checked_at?: string | null
           image_url?: string
           is_active?: boolean
           placement?: string
@@ -572,6 +578,24 @@ export type Database = {
             referencedColumns: ["category_id"]
           },
         ]
+      }
+      edge_rate_limits: {
+        Row: {
+          calls: number
+          key: string
+          window_start: string
+        }
+        Insert: {
+          calls?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          calls?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
       }
       geo_cities: {
         Row: {
@@ -773,6 +797,94 @@ export type Database = {
           },
         ]
       }
+      local_news: {
+        Row: {
+          category: string
+          city_id: string
+          created_at: string
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_pinned: boolean
+          language: string
+          published_at: string
+          scraped_at: string
+          source_id: string | null
+          source_name: string
+          source_url: string | null
+          summary: string | null
+          summary_mr: string | null
+          title: string
+          title_mr: string | null
+          updated_at: string
+          village_id: string | null
+        }
+        Insert: {
+          category?: string
+          city_id: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_pinned?: boolean
+          language?: string
+          published_at?: string
+          scraped_at?: string
+          source_id?: string | null
+          source_name?: string
+          source_url?: string | null
+          summary?: string | null
+          summary_mr?: string | null
+          title: string
+          title_mr?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Update: {
+          category?: string
+          city_id?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_pinned?: boolean
+          language?: string
+          published_at?: string
+          scraped_at?: string
+          source_id?: string | null
+          source_name?: string
+          source_url?: string | null
+          summary?: string | null
+          summary_mr?: string | null
+          title?: string
+          title_mr?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "local_news_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "local_news_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "news_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "local_news_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "geo_villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mcp_endpoints: {
         Row: {
           auth_type: string
@@ -945,6 +1057,59 @@ export type Database = {
           },
         ]
       }
+      news_sources: {
+        Row: {
+          category_default: string
+          city_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          language: string
+          last_scraped_at: string | null
+          last_status: string | null
+          name: string
+          source_type: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          category_default?: string
+          city_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          language?: string
+          last_scraped_at?: string | null
+          last_status?: string | null
+          name: string
+          source_type?: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          category_default?: string
+          city_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          language?: string
+          last_scraped_at?: string | null
+          last_status?: string | null
+          name?: string
+          source_type?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "news_sources_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "geo_cities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pg_profiles: {
         Row: {
           amenities: string[]
@@ -1102,84 +1267,432 @@ export type Database = {
           },
         ]
       }
+      school_claims: {
+        Row: {
+          admin_notes: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          note: string | null
+          proof_image_path: string | null
+          proof_type: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          role_claimed: string | null
+          school_id: string
+          status: string
+          udise_or_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          proof_image_path?: string | null
+          proof_type?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role_claimed?: string | null
+          school_id: string
+          status?: string
+          udise_or_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          proof_image_path?: string | null
+          proof_type?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role_claimed?: string | null
+          school_id?: string
+          status?: string
+          udise_or_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_claims_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_engagement: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_engagement_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_notices: {
+        Row: {
+          attachment_url: string | null
+          body: string
+          body_mr: string | null
+          category: string
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          is_pinned: boolean
+          school_id: string
+          title: string
+          title_mr: string | null
+          updated_at: string
+        }
+        Insert: {
+          attachment_url?: string | null
+          body?: string
+          body_mr?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          is_pinned?: boolean
+          school_id: string
+          title: string
+          title_mr?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attachment_url?: string | null
+          body?: string
+          body_mr?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          is_pinned?: boolean
+          school_id?: string
+          title?: string
+          title_mr?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_notices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_owners: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          id: string
+          role_title: string
+          school_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          role_title?: string
+          school_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          role_title?: string
+          school_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_owners_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_review_helpful: {
+        Row: {
+          created_at: string
+          review_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          review_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          review_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_review_helpful_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "school_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_reviews: {
+        Row: {
+          body: string
+          created_at: string
+          helpful_count: number
+          id: string
+          rating: number
+          school_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          helpful_count?: number
+          id?: string
+          rating: number
+          school_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          helpful_count?: number
+          id?: string
+          rating?: number
+          school_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_reviews_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schools: {
         Row: {
+          accreditation: string | null
           address: string | null
           address_mr: string | null
+          admission_deadline: string | null
+          admission_status: string
+          admission_url: string | null
+          annual_fee_max: number | null
+          annual_fee_min: number | null
           area: string | null
+          available_seats: number | null
+          board: string | null
           city_id: string | null
+          classes_offered: string | null
+          coaching_focus: string[]
           created_at: string
           description: string | null
           district_id: string | null
           email: string | null
+          established_year: number | null
+          facilities: string[]
+          fee_tier: string
+          gender_type: string
           id: string
+          image_broken_at: string | null
+          image_checked_at: string | null
           image_url: string | null
           is_active: boolean
+          is_claimed: boolean
+          is_verified: boolean
           latitude: number | null
           longitude: number | null
+          management_type: string | null
           medium: string | null
+          mediums: string[]
+          meta: Json
           name: string
           name_mr: string | null
+          office_timing: string | null
           phone: string | null
           photos: string[]
+          principal_name: string | null
+          prospectus_url: string | null
+          required_documents: string[]
+          scholarships: string[]
           school_type: string
+          slug: string | null
           state_id: string | null
+          streams: string[]
           sub_area: string | null
+          total_seats: number | null
+          transport_villages: string[]
+          udise_aishe_code: string | null
           updated_at: string
           village_id: string | null
           website: string | null
+          whatsapp: string | null
         }
         Insert: {
+          accreditation?: string | null
           address?: string | null
           address_mr?: string | null
+          admission_deadline?: string | null
+          admission_status?: string
+          admission_url?: string | null
+          annual_fee_max?: number | null
+          annual_fee_min?: number | null
           area?: string | null
+          available_seats?: number | null
+          board?: string | null
           city_id?: string | null
+          classes_offered?: string | null
+          coaching_focus?: string[]
           created_at?: string
           description?: string | null
           district_id?: string | null
           email?: string | null
+          established_year?: number | null
+          facilities?: string[]
+          fee_tier?: string
+          gender_type?: string
           id?: string
+          image_broken_at?: string | null
+          image_checked_at?: string | null
           image_url?: string | null
           is_active?: boolean
+          is_claimed?: boolean
+          is_verified?: boolean
           latitude?: number | null
           longitude?: number | null
+          management_type?: string | null
           medium?: string | null
+          mediums?: string[]
+          meta?: Json
           name: string
           name_mr?: string | null
+          office_timing?: string | null
           phone?: string | null
           photos?: string[]
+          principal_name?: string | null
+          prospectus_url?: string | null
+          required_documents?: string[]
+          scholarships?: string[]
           school_type?: string
+          slug?: string | null
           state_id?: string | null
+          streams?: string[]
           sub_area?: string | null
+          total_seats?: number | null
+          transport_villages?: string[]
+          udise_aishe_code?: string | null
           updated_at?: string
           village_id?: string | null
           website?: string | null
+          whatsapp?: string | null
         }
         Update: {
+          accreditation?: string | null
           address?: string | null
           address_mr?: string | null
+          admission_deadline?: string | null
+          admission_status?: string
+          admission_url?: string | null
+          annual_fee_max?: number | null
+          annual_fee_min?: number | null
           area?: string | null
+          available_seats?: number | null
+          board?: string | null
           city_id?: string | null
+          classes_offered?: string | null
+          coaching_focus?: string[]
           created_at?: string
           description?: string | null
           district_id?: string | null
           email?: string | null
+          established_year?: number | null
+          facilities?: string[]
+          fee_tier?: string
+          gender_type?: string
           id?: string
+          image_broken_at?: string | null
+          image_checked_at?: string | null
           image_url?: string | null
           is_active?: boolean
+          is_claimed?: boolean
+          is_verified?: boolean
           latitude?: number | null
           longitude?: number | null
+          management_type?: string | null
           medium?: string | null
+          mediums?: string[]
+          meta?: Json
           name?: string
           name_mr?: string | null
+          office_timing?: string | null
           phone?: string | null
           photos?: string[]
+          principal_name?: string | null
+          prospectus_url?: string | null
+          required_documents?: string[]
+          scholarships?: string[]
           school_type?: string
+          slug?: string | null
           state_id?: string | null
+          streams?: string[]
           sub_area?: string | null
+          total_seats?: number | null
+          transport_villages?: string[]
+          udise_aishe_code?: string | null
           updated_at?: string
           village_id?: string | null
           website?: string | null
+          whatsapp?: string | null
         }
         Relationships: [
           {
@@ -1841,6 +2354,8 @@ export type Database = {
           description: string | null
           district_id: string | null
           id: string
+          image_broken_at: string | null
+          image_checked_at: string | null
           image_url: string | null
           is_active: boolean
           is_open: boolean
@@ -1870,6 +2385,8 @@ export type Database = {
           description?: string | null
           district_id?: string | null
           id?: string
+          image_broken_at?: string | null
+          image_checked_at?: string | null
           image_url?: string | null
           is_active?: boolean
           is_open?: boolean
@@ -1899,6 +2416,8 @@ export type Database = {
           description?: string | null
           district_id?: string | null
           id?: string
+          image_broken_at?: string | null
+          image_checked_at?: string | null
           image_url?: string | null
           is_active?: boolean
           is_open?: boolean
@@ -2343,7 +2862,16 @@ export type Database = {
       }
     }
     Functions: {
+      apnatown_check_rate_limit: {
+        Args: { _key: string; _max_calls?: number; _window_secs?: number }
+        Returns: boolean
+      }
+      approve_school_claim: { Args: { _claim_id: string }; Returns: undefined }
       approve_shop_claim: { Args: { _claim_id: string }; Returns: undefined }
+      assign_school_owner: {
+        Args: { _role_title?: string; _school_id: string; _user_id: string }
+        Returns: undefined
+      }
       assign_shop_owner: {
         Args: { _shop_id: string; _user_id: string }
         Returns: undefined
@@ -2361,6 +2889,34 @@ export type Database = {
         Returns: {
           category_id: string
           shop_count: number
+        }[]
+      }
+      get_claimed_shop_ids: { Args: { _shop_ids: string[] }; Returns: string[] }
+      get_public_reviewer_names: {
+        Args: { _user_ids: string[] }
+        Returns: {
+          full_name: string
+          id: string
+        }[]
+      }
+      get_school_rating: {
+        Args: { _school_id: string }
+        Returns: {
+          average: number
+          count: number
+          d1: number
+          d2: number
+          d3: number
+          d4: number
+          d5: number
+        }[]
+      }
+      get_schools_rating_summary: {
+        Args: { _school_ids: string[] }
+        Returns: {
+          average: number
+          count: number
+          school_id: string
         }[]
       }
       get_shop_rating: {
@@ -2428,6 +2984,7 @@ export type Database = {
               total_count: number
             }[]
           }
+      get_system_health_snapshot: { Args: never; Returns: Json }
       get_trending_shops: {
         Args: { lim?: number }
         Returns: {
@@ -2456,6 +3013,10 @@ export type Database = {
       }
       increment_banner_click: { Args: { _id: string }; Returns: undefined }
       increment_banner_view: { Args: { _id: string }; Returns: undefined }
+      is_school_owner: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_shop_owner: {
         Args: { _shop_id: string; _user_id: string }
         Returns: boolean
@@ -2466,12 +3027,20 @@ export type Database = {
       }
       refresh_category_shop_counts: { Args: never; Returns: undefined }
       refresh_engagement_stats: { Args: never; Returns: undefined }
+      reject_school_claim: {
+        Args: { _claim_id: string; _notes?: string }
+        Returns: undefined
+      }
       reject_shop_claim: {
         Args: { _claim_id: string; _notes?: string }
         Returns: undefined
       }
       reorder_banners: { Args: { _ids: string[] }; Returns: undefined }
       reprocess_shop_image: { Args: { _shop_id: string }; Returns: string }
+      revoke_school_owner: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: undefined
+      }
       revoke_shop_owner: {
         Args: { _shop_id: string; _user_id: string }
         Returns: undefined
