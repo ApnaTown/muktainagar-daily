@@ -848,6 +848,7 @@ export default function Home() {
         {/* Desktop Header Topbar (>= lg screens, aligned with DesktopNav) */}
         <div className="hidden lg:flex items-center justify-between gap-3 max-w-6xl xl:max-w-7xl mx-auto px-4 lg:px-6 mb-5 pb-3 border-b border-primary-foreground/15 relative z-20">
           <div className="flex items-center gap-2.5 shrink-0">
+            <img src="/icons/icon-192.png" alt="" width={36} height={36} className="w-9 h-9 rounded-xl shadow-md" />
             <span className="font-extrabold text-lg text-primary-foreground tracking-tight">
               {locale === 'mr' ? 'अपना टाउन' : 'ApnaTown'}
             </span>
@@ -869,6 +870,7 @@ export default function Home() {
           <div className="relative flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 mb-1">
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
+                <img src="/icons/icon-192.png" alt="" width={44} height={44} loading="eager" className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl shadow-md shrink-0" />
                 <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight leading-tight text-primary-foreground">
                   {locale === 'mr' ? 'अपना टाउन' : 'ApnaTown'}
                 </h1>
