@@ -877,7 +877,7 @@ export default function Home() {
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs font-medium text-primary-foreground/90 mt-0.5 tracking-wide">
-                {branding.tagline}
+                {locale === 'mr' ? branding.tagline_mr : branding.tagline}
               </p>
             </div>
           </div>
