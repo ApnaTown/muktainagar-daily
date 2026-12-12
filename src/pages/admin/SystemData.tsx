@@ -1,7 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, Upload, ShieldCheck, Database, Wrench, ArrowRight } from 'lucide-react';
+import { Download, Upload, ShieldCheck, Database, Wrench, ArrowRight, GraduationCap, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Switch } from '@/components/ui/switch';
+import {
+  fetchExaminerModeEnabled,
+  readLocalExaminerModeFallback,
+  setExaminerModeEnabled,
+} from '@/lib/appSettings';
 import { MasterExportModal } from '@/components/admin/MasterExportModal';
 import { MasterImportModal } from '@/components/admin/MasterImportModal';
 import { BranchTabs } from '@/components/admin/layout/BranchTabs';
@@ -12,7 +19,43 @@ export default function SystemData() {
   const navigate = useNavigate();
   const [showExport, setShowExport] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [examinerEnabled, setExaminerEnabled] = useState<boolean>(() => readLocalExaminerModeFallback());
+  const [savingExaminer, setSavingExaminer] = useState(false);
   const hub = ADMIN_NAV.find((h) => h.key === 'system')!;
+
+  useEffect(() => {
+    let active = true;
+    fetchExaminerModeEnabled().then((val) => {
+      if (active) setExaminerEnabled(val);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleExaminer = async (next: boolean) => {
+    setSavingExaminer(true);
+    const prev = examinerEnabled;
+    setExaminerEnabled(next);
+    const res = await setExaminerModeEnabled(next);
+    setSavingExaminer(false);
+    if (!res.ok) {
+      setExaminerEnabled(prev);
+      toast.error(res.error || 'Failed to update Examiner Mode setting');
+      return;
+    }
+    if (res.persistedToDb) {
+      toast.success(
+        next
+          ? 'Examiner Mode button is now visible on /auth'
+          : 'Examiner Mode button is now hidden on /auth',
+      );
+    } else {
+      toast.warning(
+        `Saved locally on this browser. Run the app_settings SQL migration to sync globally (${res.error || 'table pending'}).`,
+      );
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -62,6 +105,38 @@ export default function SystemData() {
           <span>Open Health Tools</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
+      </div>
+
+      {/* Examiner Mode Login Button Toggle */}
+      <div className="rounded-xl border border-border bg-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+            <h3 className="text-sm font-semibold text-foreground">Examiner Mode (1-Tap Admin Login)</h3>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                examinerEnabled
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                  : 'bg-muted text-muted-foreground border-border'
+              }`}
+            >
+              {examinerEnabled ? 'Visible on /auth' : 'Hidden on /auth'}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+            Show or hide the 1-tap Examiner Mode Admin login button on the Sign In / Sign Up page (<code className="font-mono">/auth</code>). Disable this when deploying for general public use.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          {savingExaminer && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+          <Switch
+            aria-label="Toggle Examiner Mode login button"
+            checked={examinerEnabled}
+            disabled={savingExaminer}
+            onCheckedChange={(checked) => void handleToggleExaminer(checked)}
+          />
+        </div>
       </div>
 
       <MasterExportModal open={showExport} onClose={() => setShowExport(false)} />

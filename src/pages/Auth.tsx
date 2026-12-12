@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageSeo } from '@/components/seo/PageSeo';
 import { z } from 'zod';
 
@@ -11,6 +11,7 @@ import { useT } from '@/i18n';
 import { useCity } from '@/hooks/useCity';
 import { checkCooldown } from '@/lib/rateLimit';
 import { EXAMINER_MODE_ENABLED } from '@/lib/devHelpers';
+import { fetchExaminerModeEnabled, readLocalExaminerModeFallback } from '@/lib/appSettings';
 import { Footer } from '@/components/shared/Footer';
 
 type Mode = 'signin' | 'signup' | 'forgot';
@@ -74,6 +75,9 @@ export default function Auth() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [examinerLoading, setExaminerLoading] = useState(false);
+  const [examinerModeEnabled, setExaminerModeEnabled] = useState<boolean>(() =>
+    EXAMINER_MODE_ENABLED && readLocalExaminerModeFallback(),
+  );
   const [forgotSent, setForgotSent] = useState(false);
   const [signupSent, setSignupSent] = useState(false);
   const [signupEmail, setSignupEmail] = useState('');
@@ -106,6 +110,17 @@ export default function Auth() {
     return url;
   })();
 
+  useEffect(() => {
+    if (!EXAMINER_MODE_ENABLED) return;
+    let active = true;
+    fetchExaminerModeEnabled().then((enabled) => {
+      if (active) setExaminerModeEnabled(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (!authLoading && user) return <Navigate to={redirectTo} replace />;
 
   const friendlyError = (msg?: string) => {
@@ -137,7 +152,7 @@ export default function Auth() {
   };
 
   const handleExaminerLogin = async () => {
-    if (examinerLoading || loading) return;
+    if (!examinerModeEnabled || examinerLoading || loading) return;
     setError('');
     setFieldErrors({});
     setEmail(EXAMINER_EMAIL);
@@ -420,8 +435,8 @@ export default function Auth() {
                 </button>
               )}
 
-              {/* Examiner Mode (1-Tap Admin Sign In on both Sign In & Sign Up tabs in Dev & Production) */}
-              {EXAMINER_MODE_ENABLED && mode !== 'forgot' && (
+              {/* Examiner Mode (1-Tap Admin Sign In on both Sign In & Sign Up tabs when enabled) */}
+              {examinerModeEnabled && mode !== 'forgot' && (
                 <div className="pt-1.5">
                   <button
                     type="button"
